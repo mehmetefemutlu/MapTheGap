@@ -1,0 +1,35 @@
+{
+  "run": "exp_b_m640",
+  "imgsz": 640,
+  "split": "test",
+  "conf_0.25": {
+    "precision": 0.6271,
+    "recall": 0.5649,
+    "pothole": {
+      "precision": 0.6218,
+      "recall": 0.5304
+    },
+    "crack": {
+      "precision": 0.6324,
+      "recall": 0.5995
+    }
+  },
+  "latency_ms_per_image": {
+    "preprocess": 0.63,
+    "inference": 9.83,
+    "loss": 0.0,
+    "postprocess": 0.37
+  },
+  "mAP": {
+    "mAP50": 0.5922,
+    "mAP50_95": 0.2977,
+    "pothole": {
+      "mAP50": 0.5478,
+      "mAP50_95": 0.2495
+    },
+    "crack": {
+      "mAP50": 0.6366,
+      "mAP50_95": 0.346
+    }
+  }
+}
