@@ -3,7 +3,18 @@ from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from PIL import Image, ImageOps
 from ultralytics import YOLO
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(title='MapTheGap inference')
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8081", "http://127.0.0.1:8081"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 root = Path(__file__).parent / 'models'
 lock = threading.Lock()
 models = {}
@@ -27,13 +38,13 @@ def predict(file: UploadFile = File(...)):
     with lock:
         start=time.perf_counter()
         for path in paths:
-            r=get_model(path).predict(image, imgsz=640, conf=.25, verbose=False)[0]
+            r=get_model(path).predict(image, imgsz=640, conf=.25, verbose=False, device="cpu")[0]
             if r.boxes is None: raise HTTPException(500,'Expected detection model')
             for b in r.boxes:
                 detections.append({'label':r.names[int(b.cls.item())], 'confidence':float(b.conf.item()), 'box':[max(0,min(1,float(v))) for v in b.xyxyn[0].tolist()]})
         p=root/'surface.pt'
         if p.is_file():
-            r=get_model(p).predict(image,verbose=False)[0]
+            r=get_model(p).predict(image,verbose=False, device="cpu")[0]
             if r.probs is None: raise HTTPException(500,'Expected classification model')
             surface={'label':r.names[r.probs.top1],'confidence':float(r.probs.top1conf.item())}
         elapsed=(time.perf_counter()-start)*1000
