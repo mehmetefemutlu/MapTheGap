@@ -1,0 +1,21 @@
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Tools / OS
+.playwright-mcp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
