@@ -7,7 +7,8 @@ incremented) so repeated trips over the same hazard don't create duplicates.
 import math, os, sqlite3, threading, time
 from pathlib import Path
 
-DB_PATH = Path(os.environ.get('MAPTHEGAP_DB') or Path(__file__).parent / 'data' / 'mapthegap.db')
+# Choose the database with the MAPTHEGAP_DB environment variable, `python main.py --db PATH`, or init(path).
+DB_PATH = Path(os.environ.get('MAPTHEGAP_DB') or Path(__file__).parent / 'data' / 'mapthegap.db').expanduser().resolve()
 MERGE_RADIUS_M = float(os.environ.get('MAPTHEGAP_MERGE_RADIUS_M', 8))
 EARTH_RADIUS_M = 6371008.8
 
@@ -40,9 +41,21 @@ def _db():
     return _conn
 
 
-def init():
+def init(path=None):
+    """Open the database, creating the file and schema if needed.
+
+    path overrides MAPTHEGAP_DB; a connection to a previously chosen file is closed first.
+    """
+    global DB_PATH, _conn
     with _lock:
+        if path is not None:
+            new = Path(path).expanduser().resolve()
+            if _conn is not None and new != DB_PATH:
+                _conn.close()
+                _conn = None
+            DB_PATH = new
         _db()
+    return DB_PATH
 
 
 def haversine_m(lat1, lon1, lat2, lon2):

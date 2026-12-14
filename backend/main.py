@@ -9,8 +9,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 import storage
 
-app = FastAPI(title='MapTheGap inference')
-storage.init()
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    # Opened at startup, not import, so `--db` can pick the file before the default one is created.
+    storage.init()
+    yield
+
+app = FastAPI(title='MapTheGap inference', lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,7 +43,7 @@ def index():
     return RedirectResponse('/docs')
 @app.get('/health')
 def health():
-    return {'baseline_available': (root/'best.pt').is_file(), 'device': DEVICE}
+    return {'baseline_available': (root/'best.pt').is_file(), 'device': DEVICE, 'database': str(storage.DB_PATH)}
 @app.post('/predict')
 def predict(file: UploadFile = File(...),
             latitude: Optional[float] = Form(None, ge=-90, le=90),
@@ -113,3 +120,13 @@ def get_pothole(pothole_id: int):
 @app.delete('/potholes/{pothole_id}', status_code=204)
 def delete_pothole(pothole_id: int):
     if not storage.delete(pothole_id): raise HTTPException(404,'Pothole not found')
+
+if __name__ == '__main__':
+    import argparse, uvicorn
+    ap = argparse.ArgumentParser(description='Run the MapTheGap backend')
+    ap.add_argument('--db', help='SQLite database file for pothole storage (created if missing; default: $MAPTHEGAP_DB or backend/data/mapthegap.db)')
+    ap.add_argument('--host', default='127.0.0.1')
+    ap.add_argument('--port', type=int, default=8000)
+    args = ap.parse_args()
+    if args.db: print('Using database', storage.init(args.db))
+    uvicorn.run(app, host=args.host, port=args.port)
