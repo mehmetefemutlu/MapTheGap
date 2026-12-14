@@ -4,6 +4,7 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from PIL import Image, ImageOps
 from ultralytics import YOLO
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 app = FastAPI(title='MapTheGap inference')
 
@@ -22,6 +23,9 @@ def get_model(path):
     if path not in models:
         models[path] = YOLO(str(path))
     return models[path]
+@app.get('/', include_in_schema=False)
+def index():
+    return RedirectResponse('/docs')
 @app.get('/health')
 def health():
     return {'baseline_available': (root/'best.pt').is_file()}
