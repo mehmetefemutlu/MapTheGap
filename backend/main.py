@@ -16,6 +16,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+import torch
+# Use the GPU when one is available; set MAPTHEGAP_DEVICE (e.g. "cpu", "cuda:1") to override.
+DEVICE = os.environ.get('MAPTHEGAP_DEVICE') or ('cuda:0' if torch.cuda.is_available() else 'cpu')
+
 root = Path(__file__).parent / 'models'
 lock = threading.Lock()
 models = {}
@@ -28,7 +32,7 @@ def index():
     return RedirectResponse('/docs')
 @app.get('/health')
 def health():
-    return {'baseline_available': (root/'best.pt').is_file()}
+    return {'baseline_available': (root/'best.pt').is_file(), 'device': DEVICE}
 @app.post('/predict')
 def predict(file: UploadFile = File(...)):
     raw = file.file.read(15*1024*1024+1)
@@ -42,13 +46,13 @@ def predict(file: UploadFile = File(...)):
     with lock:
         start=time.perf_counter()
         for path in paths:
-            r=get_model(path).predict(image, imgsz=640, conf=.25, verbose=False, device="cpu")[0]
+            r=get_model(path).predict(image, imgsz=640, conf=.25, verbose=False, device=DEVICE)[0]
             if r.boxes is None: raise HTTPException(500,'Expected detection model')
             for b in r.boxes:
                 detections.append({'label':r.names[int(b.cls.item())], 'confidence':float(b.conf.item()), 'box':[max(0,min(1,float(v))) for v in b.xyxyn[0].tolist()]})
         p=root/'surface.pt'
         if p.is_file():
-            r=get_model(p).predict(image,verbose=False, device="cpu")[0]
+            r=get_model(p).predict(image,verbose=False, device=DEVICE)[0]
             if r.probs is None: raise HTTPException(500,'Expected classification model')
             surface={'label':r.names[r.probs.top1],'confidence':float(r.probs.top1conf.item())}
         elapsed=(time.perf_counter()-start)*1000
