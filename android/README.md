@@ -60,4 +60,4 @@ It was also trained on RDD2022, RTK (CC BY 4.0), CrackSeg9k and two Turkish traf
 - Under 1 FPS on a realme 12 Lite. Live camera mode can miss hazards at driving speed.
 - In `yolo`, the road quality score is **not** a model output (`YoloEngine.quality`). The two variants' scores are not comparable.
 - Cracks found by YOLO do not lower the `fusion` score directly. It already reflects cracks through the multi-task model.
-- YOLO11 is AGPL-3.0. This repository has no license yet; settle that before distributing the app.
+- YOLO11 is AGPL-3.0. This repository has no license yet; settle that before distributing the app. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
