@@ -2,6 +2,6 @@
 <resources>
     <dimen name="hud_width">340dp</dimen>
     <!-- genişliğin paylaşımı: sekmeler / marka adı ve kayıt düğmesi / sensörler -->
-    <item name="tabs_weight" type="dimen" format="float">0.7</item>
-    <item name="record_weight" type="dimen" format="float">0.7</item>
+    <item name="tabs_weight" type="dimen" format="float">0.9</item>
+    <item name="record_weight" type="dimen" format="float">0.9</item>
 </resources>

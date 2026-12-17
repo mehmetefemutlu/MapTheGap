@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -58,7 +59,10 @@ class PhotoScreen(private val app: MainActivity) : Screen {
             }
             app.runOnUiThread {
                 if (app.isDestroyed || id != request) return@runOnUiThread
-                done.onSuccess { (b, r) -> show(b, r) }.onFailure {
+                done.onSuccess { (b, r) ->
+                    show(b, r)
+                    Session.record(nameOf(uri), b, r, Session.lastKnown(app))
+                }.onFailure {
                     Log.e("MapTheGap", "Fotoğraf açılamadı", it)
                     app.toast("Fotoğraf açılamadı: ${it.message}")
                     result?.let { r -> show(bitmap!!, r) } ?: run {
@@ -69,6 +73,10 @@ class PhotoScreen(private val app: MainActivity) : Screen {
             }
         }
     }
+
+    private fun nameOf(uri: Uri): String = runCatching {
+        app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull() ?: "Fotoğraf"
 
     /** EXIF yönü uygulanmış, uzun kenarı en çok MAX_EDGE olan ARGB_8888 bitmap. */
     private fun decode(uri: Uri): Bitmap {

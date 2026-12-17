@@ -55,6 +55,7 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("androidx.activity:activity:1.9.3")
     implementation("androidx.core:core:1.13.0")                // FileProvider
+    implementation("org.osmdroid:osmdroid-android:6.1.20")     // Harita sekmesi, OpenStreetMap karoları
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")               // android.jar'daki org.json yalnız taslaktır
