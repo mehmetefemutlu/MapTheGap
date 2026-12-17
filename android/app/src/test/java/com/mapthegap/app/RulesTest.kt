@@ -28,6 +28,8 @@ class RulesTest {
         assertEquals(Level.CRITICAL, Level.of(score(.70f, false, *potholes)))
         assertEquals(.70f, frame(.70f, potholes.toList()).quality, 0f) // ham skor değişmez
         assertEquals(60, score(.70f, false, damage("alligator_crack"), damage("linear_crack")))
+        assertEquals("YOLO çatlağı 5", 79, score(.89f, false, damage("crack"), damage("crack")))
+        assertEquals("şerit dışı çatlak düşürmez", 89, score(.89f, false, damage("crack", ego = false)))
         assertEquals("şerit dışı düşürmez", 70, score(.70f, false, damage("pothole", ego = false)))
         assertEquals("ceza en çok 45", 55, score(1f, false, *Array(6) { damage("pothole") }))
         assertEquals("ağır hasar tavanı", 50, score(.95f, true))
