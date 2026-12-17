@@ -1,0 +1,239 @@
+'use strict'
+const $ = id => document.getElementById(id)
+const C = { good: '#00D294', fair: '#FCBB00', critical: '#DE3D34', primary: '#F9CC21', asphalt: '#171B20', light: '#EBEDEF' }
+const MASK = [null, [0, 210, 148, 72], [222, 61, 52, 235], [252, 187, 0, 210]] // 1 şerit, 2 şeritteki çatlak, 3 şerit dışı çatlak
+const TEXT = {
+  foto: ['Yol fotoğrafı seç', 'JPG, PNG veya WebP. Dosyayı buraya sürükleyip bırakabilirsin.', 'Fotoğraf seç', 'image/jpeg,image/png,image/webp'],
+  video: ['Sürüş videosu seç', 'Kareler bu bilgisayarda analiz edilir. Yetişilemeyen kareler atlanır, video gerçek hızında kalır.', 'Video seç', 'video/*'],
+  kamera: ['Kamerayı aç', 'Görüntü bu bilgisayardan dışarı çıkmaz.', 'Kamerayı başlat', ''],
+}
+const video = $('video'), view = $('view'), g = view.getContext('2d'), grab = document.createElement('canvas')
+const num = (v, d = 2) => v.toFixed(d).replace('.', ',')
+const level = s => s >= 88 ? ['İyi', C.good] : s >= 68 ? ['Orta', C.fair] : ['Kötü', C.critical]
+
+let mode = 'foto', run = 0         // run: her yeni kaynakta artar; eski işin sonucu ekrana yazılmaz
+let shown = null                   // {image, result}: ekrandaki kare ve sonucu
+let objectUrl = null, stream = null, reset = true, ticks = [], heat = []
+
+// ---- Çizim (telefon uygulamasındaki OverlayRenderer ile aynı kurallar) ----
+function overlay(c, r, X, Y, k, u) {
+  c.save(); c.beginPath(); c.rect(X, Y, r.w * k, r.h * k); c.clip()
+  const m = r.mask, raw = atob(m.data), px = new ImageData(m.w, m.h)
+  for (let i = 0; i < raw.length; i++) { const p = MASK[raw.charCodeAt(i)]; if (p) px.data.set(p, i * 4) }
+  const mc = document.createElement('canvas'); mc.width = m.w; mc.height = m.h; mc.getContext('2d').putImageData(px, 0, 0)
+  const [a, b, d, e] = m.rect; c.imageSmoothingEnabled = true
+  c.drawImage(mc, X + a * k, Y + b * k, (d - a) * k, (e - b) * k)
+
+  const at = b => [X + b[0] * k, Y + b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k]
+  const signs = r.signs.filter(s => s.stable && !s.hidden), placed = signs.map(s => at(s.box)), labels = []
+  for (const o of r.damages) {
+    const q = at(o.box), color = o.cls === 'pothole' ? C.critical : o.cls === 'manhole' ? C.light : C.fair, strong = o.ego || r.strong
+    if (strong) { c.fillStyle = color + '2E'; c.fillRect(...q) }
+    c.strokeStyle = strong ? color : color + '96'; c.lineWidth = u * (strong ? 3 : 1.5); c.strokeRect(...q)
+    labels.push([q, `${o.name} ${num(o.conf)}${o.ego ? ' · şeridinde' : ''}`, color, o.cls === 'pothole' ? '#fff' : C.asphalt])
+  }
+  for (const s of signs) {
+    const q = at(s.box)
+    c.strokeStyle = C.primary; c.lineWidth = 2 * u; c.beginPath(); c.roundRect(...q, 3 * u); c.stroke()
+    labels.push([q, `${s.name} ${num(s.prob)}`, C.asphalt + 'E6', C.light, C.primary])
+  }
+  c.font = `700 ${13 * u}px Archivo`; c.textBaseline = 'middle'
+  for (const [q, t, bg, fg, edge] of labels) {
+    const w = c.measureText(t).width + 12 * u, h = 21 * u, mid = q[1] + q[3] / 2 - h / 2
+    const fit = (x, y) => [Math.max(X, Math.min(x, X + r.w * k - w)), Math.max(Y, Math.min(y, Y + r.h * k - h)), w, h]
+    const spots = [fit(q[0], q[1] - h - u), fit(q[0] + q[2] + u, mid), fit(q[0] - w - u, mid), fit(q[0], q[1] + q[3] + u)]
+    const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
+    const s = spots.find(s => !placed.some(p => hit(p, s))) || spots[0]
+    placed.push(s)
+    c.fillStyle = bg; c.beginPath(); c.roundRect(...s, 5 * u); c.fill()
+    if (edge) { c.strokeStyle = edge; c.lineWidth = u; c.stroke() }
+    c.fillStyle = fg; c.fillText(t, s[0] + 6 * u, s[1] + h / 2 + u * .5)
+  }
+  c.restore()
+}
+
+function paint() {
+  const d = devicePixelRatio || 1, W = view.width = Math.round(view.clientWidth * d), H = view.height = Math.round(view.clientHeight * d)
+  if (!shown) return
+  const { image, result: r } = shown, k = Math.min(W / r.w, H / r.h), X = (W - r.w * k) / 2, Y = (H - r.h * k) / 2
+  g.drawImage(image, X, Y, r.w * k, r.h * k)
+  overlay(g, r, X, Y, k, d)
+}
+
+// ---- Panel ----
+function rows(list, items, empty) {
+  list.replaceChildren(...(items.length ? items : [null]).map(it => {
+    const li = document.createElement('li')
+    if (!it) { li.className = 'none'; li.textContent = empty; return li }
+    const left = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), p = document.createElement('span')
+    b.textContent = it[0]; s.textContent = it[1]; p.textContent = `%${Math.round(it[2] * 100)}`
+    left.append(b, s); li.append(left, p); return li
+  }))
+}
+
+function panel(r, fps) {
+  const [name, color] = r ? level(r.score) : ['Görüntü bekleniyor', C.light]
+  $('score').textContent = r ? r.score : '–'; $('level').textContent = name; $('level').style.color = color
+  $('bar').style.width = (r ? r.score : 0) + '%'; $('bar').style.background = color
+  $('ms').textContent = r ? Math.round(r.ms) + ' ms' : '– ms'; $('fps').textContent = !r ? '' : fps == null ? 'tek kare' : fps ? num(fps, 1) + ' FPS' : '– FPS'
+  const f = r?.flags || {}
+  $('fCrack').textContent = 'Çatlak' + (f.has_cracks && r.crack_ratio != null ? ` %${num(100 * r.crack_ratio, 1)}` : '')
+  $('fCrack').className = f.has_cracks ? 'on' : ''; $('fGravel').className = f.has_gravel ? 'on' : ''; $('fSevere').className = f.has_severe_damage ? 'on' : ''
+  const signs = (r?.signs || []).filter(s => s.stable && !s.hidden), wait = r ? 'Eşiği geçen tespit yok' : '–'
+  $('nDamage').textContent = r ? '· ' + r.damages.length : ''; $('nSign').textContent = r ? '· ' + signs.length : ''
+  rows($('damages'), (r?.damages || []).map(d => [d.name, d.ego ? 'kendi şeridinde' : 'şerit dışında', d.conf]), wait)
+  rows($('signs'), signs.map(s => [s.name, `tespit %${Math.round(s.det * 100)}`, s.prob]), wait)
+  $('save').disabled = !r
+}
+
+const note = t => { $('note').textContent = t || '' }
+
+async function analyse(blob, query) {
+  let res
+  try { res = await fetch('/api/analiz?' + new URLSearchParams(query), { method: 'POST', body: blob }) }
+  catch { throw Error('Program kapanmış görünüyor. Terminalde yeniden başlat.') }
+  const j = await res.json()
+  if (!res.ok) throw Error(j.error)
+  return j
+}
+
+function show(image, result, fps) { shown = { image, result }; $('empty').hidden = true; panel(result, fps); paint() }
+
+// ---- Kaynaklar ----
+function stop() {
+  run++; reset = true; ticks = []; heat = []; shown = null
+  video.pause(); video.srcObject = null; video.removeAttribute('src'); video.load()
+  stream?.getTracks().forEach(t => t.stop()); stream = null
+  if (objectUrl) URL.revokeObjectURL(objectUrl)
+  objectUrl = null
+}
+
+function select(m) {
+  stop(); mode = m; note()
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.mode === m)
+  const [title, text, pick, accept] = TEXT[m]
+  $('emptyTitle').textContent = title; $('emptyText').textContent = text; $('pick').textContent = pick; $('file').accept = accept
+  $('empty').hidden = false; $('player').hidden = $('cams').hidden = $('change').hidden = true; $('save').hidden = false
+  $('samples').replaceChildren(...(samples[m] || []).map(s => {
+    const b = document.createElement('button'); b.textContent = s.name.replace(/\.\w+$/, '').replaceAll('_', ' ')
+    b.onclick = async () => m === 'video' ? openVideo(s.url) : openPhoto(await (await fetch(s.url)).blob())
+    return b
+  }))
+  panel(null); paint()
+}
+
+async function openPhoto(blob) {
+  stop(); const id = run; note('Analiz ediliyor…'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
+  try {
+    const [r, image] = await Promise.all([analyse(blob, { mod: 'foto' }), createImageBitmap(blob).catch(() => { throw Error('Bu dosya bir görüntü olarak açılamadı') })])
+    if (id !== run) return
+    note(); show(image, r, null)
+  } catch (e) { if (id === run) fail(e.message) }
+}
+
+function fail(message) { $('empty').hidden = false; $('player').hidden = $('cams').hidden = $('change').hidden = true; panel(null); paint(); note(message) }
+
+function openVideo(url) {
+  stop(); const id = run
+  $('change').hidden = false; $('change').textContent = 'Başka video'; $('player').hidden = false; $('empty').hidden = true; note('Video açılıyor…')
+  video.onerror = () => { if (id === run && video.hasAttribute('src')) { stop(); fail('Tarayıcı bu videoyu açamadı. MP4 (H.264) deneyebilirsin.') } }
+  video.onloadeddata = () => { if (id !== run) return; note(); video.play().catch(() => {}); loop(id) }
+  video.src = url
+}
+const openVideoFile = f => { const u = URL.createObjectURL(f); openVideo(u); objectUrl = u }
+
+async function openCamera(device) {
+  stop(); const id = run; note('Kamera açılıyor…')
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(device ? { deviceId: { exact: device } } : { facingMode: 'environment' }) } })
+    if (id !== run) return s.getTracks().forEach(t => t.stop())
+    stream = s; video.srcObject = s; await video.play()
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput')
+    $('cams').replaceChildren(...cams.map((d, i) => new Option(d.label || `Kamera ${i + 1}`, d.deviceId)))
+    $('cams').value = s.getVideoTracks()[0].getSettings().deviceId
+    $('cams').hidden = cams.length < 2; $('change').hidden = false; $('change').textContent = 'Kamerayı kapat'
+    $('empty').hidden = true; note(); loop(id)
+  } catch (e) {
+    if (id !== run) return
+    stop(); fail(e.name === 'NotAllowedError' ? 'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verebilirsin.' : e.name === 'NotFoundError' ? 'Kamera bulunamadı.' : e.name === 'NotReadableError' ? 'Kamera başka bir programda açık olabilir.' : 'Kamera açılamadı: ' + e.message)
+  }
+}
+
+/** Oynayan kaynaktan kare alır, sonucu o karenin üstüne çizer: kutular görüntünün gerisinde kalmaz. */
+async function loop(id) {
+  let last = -1
+  while (id === run) {
+    const t = video.currentTime
+    if (video.readyState < 2 || video.seeking || (mode === 'video' && t === last)) { await new Promise(r => setTimeout(r, 15)); continue }
+    last = t
+    const image = await createImageBitmap(video) // ekranda tam çözünürlük; modele küçüğü gider (ağ girdisi 640x384)
+    const k = Math.min(1, 800 / Math.max(image.width, image.height)), c = grab.getContext('2d')
+    grab.width = Math.round(image.width * k); grab.height = Math.round(image.height * k)
+    c.imageSmoothingQuality = 'high'; c.drawImage(image, 0, 0, grab.width, grab.height)
+    const blob = await new Promise(r => grab.toBlob(r, 'image/jpeg', .92))
+    const query = { ts: mode === 'video' ? t * 1000 : performance.now() }
+    if (reset) { query.sifirla = 1; reset = false }
+    let r
+    try { r = await analyse(blob, query) } catch (e) { if (id === run) { stop(); fail(e.message) } return }
+    if (id !== run) return
+    const now = performance.now(); ticks.push(now); while (ticks.length > 2 && now - ticks[0] > 1500) ticks.shift()
+    shown?.image.close?.()
+    show(image, r, ticks.length > 1 ? (ticks.length - 1) * 1000 / (now - ticks[0]) : 0)
+    if (mode === 'video') { heat.push([t, r.score]); drawHeat() }
+  }
+}
+
+// ---- Video denetimi ----
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+function drawHeat() {
+  const h = $('heat'), c = h.getContext('2d'), D = video.duration || 1
+  h.width = h.clientWidth
+  for (const [t, s] of heat) { c.fillStyle = level(s)[1]; c.fillRect(Math.floor(t / D * h.width), 0, Math.max(2, h.width / D * .15), 8) }
+}
+function progress() {
+  const D = video.duration || 0
+  if (!$('seek').matches(':active')) $('seek').value = D ? video.currentTime / D * 1000 : 0
+  $('time').textContent = `${clock(video.currentTime)} / ${clock(D)}`; $('play').textContent = video.paused ? 'Oynat' : 'Duraklat'
+}
+for (const e of ['timeupdate', 'play', 'pause', 'ended', 'loadedmetadata', 'seeked']) video.addEventListener(e, () => mode === 'video' && progress())
+video.addEventListener('seeking', () => { reset = true; ticks = [] })
+video.addEventListener('pause', () => { ticks = [] })
+const toggle = () => video.paused ? video.play().catch(() => {}) : video.pause()
+$('play').onclick = toggle
+$('seek').oninput = e => { if (video.duration) video.currentTime = e.target.value / 1000 * video.duration }
+
+// ---- Düğmeler ----
+const open = f => {
+  if (!f) return
+  const m = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'foto' : null
+  if (!m) return note('Bu dosya türü desteklenmiyor. Fotoğraf veya video seç.')
+  if (m !== mode) select(m)
+  m === 'video' ? openVideoFile(f) : openPhoto(f)
+}
+$('pick').onclick = () => mode === 'kamera' ? openCamera() : $('file').click()
+$('change').onclick = () => select(mode)
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = '' }
+$('cams').onchange = e => openCamera(e.target.value)
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Tam ekrandan çık' : 'Tam ekran' })
+$('save').onclick = () => {
+  const { image, result: r } = shown, c = document.createElement('canvas'), k = image.width / r.w; c.width = image.width; c.height = Math.round(r.h * k)
+  const x = c.getContext('2d'); x.drawImage(image, 0, 0, c.width, c.height); overlay(x, r, 0, 0, k, Math.max(c.width, c.height) / 1100)
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `mapthegap_${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) })
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => select(b.dataset.mode))
+document.addEventListener('keydown', e => {
+  if (mode !== 'video' || $('player').hidden || /BUTTON|INPUT|SELECT/.test(e.target.tagName)) return
+  if (e.code === 'Space') { e.preventDefault(); toggle() }
+  if (e.code === 'ArrowLeft') video.currentTime -= 5
+  if (e.code === 'ArrowRight') video.currentTime += 5
+})
+let depth = 0
+addEventListener('dragenter', () => { depth++; document.body.classList.add('drag') })
+addEventListener('dragleave', () => { if (!--depth) document.body.classList.remove('drag') })
+addEventListener('dragover', e => e.preventDefault())
+addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.classList.remove('drag'); open(e.dataTransfer.files[0]) })
+new ResizeObserver(() => { paint(); if (heat.length) drawHeat() }).observe(view)
+
+let samples = {}
+fetch('/api/durum').then(r => r.json()).then(d => { samples = { foto: d.ornekler.foto, video: d.ornekler.video } }).catch(() => {}).finally(() => document.fonts.ready.then(() => select('foto')))
