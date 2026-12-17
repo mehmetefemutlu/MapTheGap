@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapTheGap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='5' fill='%23EBEDEF' stroke='%23171B20' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='7' fill='%23171B20'/%3E%3Ccircle cx='14' cy='14' r='5' fill='%23F9CC21'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="4.8" fill="none" stroke="#171B20" stroke-width="2"/><circle cx="14" cy="14" r="7" fill="#171B20"/><circle cx="14" cy="14" r="5" fill="#F9CC21"/></svg>
+  <h1>MapTheGap</h1>
+  <nav role="tablist" aria-label="Kaynak">
+    <button role="tab" data-mode="foto">Fotoğraf</button>
+    <button role="tab" data-mode="video">Video</button>
+    <button role="tab" data-mode="kamera">Kamera</button>
+  </nav>
+  <button id="full" class="btn outline">Tam ekran</button>
+</header>
+<main>
+  <section id="stage" aria-label="Görüntü">
+    <canvas id="view"></canvas>
+    <div id="empty">
+      <h2 id="emptyTitle"></h2>
+      <p id="emptyText"></p>
+      <button id="pick" class="btn primary"></button>
+      <div id="samples"></div>
+    </div>
+    <p id="note" role="status"></p>
+    <div id="drop">Bırak, analiz edilsin</div>
+  </section>
+  <aside>
+    <div class="hud">
+      <div class="top">
+        <output id="score">–</output>
+        <div class="grow"><span class="eyebrow">YOL KALİTESİ</span><strong id="level">Görüntü bekleniyor</strong></div>
+        <div class="right"><strong id="ms">– ms</strong><span id="fps"></span></div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="flags"><span id="fCrack">Çatlak</span><span id="fGravel">Çakıl/Bozuk Zemin</span><span id="fSevere">Ağır Hasar</span></div>
+    </div>
+    <div class="card" id="lists">
+      <h3>HASARLAR <span id="nDamage"></span></h3><ul id="damages"></ul>
+      <h3>LEVHALAR <span id="nSign"></span></h3><ul id="signs"></ul>
+    </div>
+    <div class="legend"><span><i class="lane"></i>Kendi şeridin</span><span><i class="in"></i>Şeritteki çatlak</span><span><i class="out"></i>Şerit dışı çatlak</span></div>
+  </aside>
+  <footer id="bottom">
+    <div id="player">
+      <button id="play" class="btn primary">Oynat</button>
+      <div class="track"><canvas id="heat" height="8"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Video konumu"></div>
+      <span id="time">0:00 / 0:00</span>
+    </div>
+    <select id="cams" aria-label="Kamera seç"></select>
+    <span class="spacer"></span>
+    <button id="change" class="btn outline"></button>
+    <button id="save" class="btn primary">PNG kaydet</button>
+  </footer>
+</main>
+<input id="file" type="file" hidden>
+<video id="video" muted playsinline hidden></video>
+<script src="/uygulama.js"></script>
+</body>
+</html>

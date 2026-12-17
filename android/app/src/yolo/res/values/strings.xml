@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_name" translatable="false">MapTheGap 0.3</string>
+    <string name="flag_cracks">Çukur</string>
+    <string name="flag_gravel">Çatlak</string>
+    <string name="flag_severe">Kasis</string>
+    <string name="flag_extra" translatable="false">Rögar</string>
+    <string name="photo_text">JPG, PNG veya WebP. Çukur, çatlak, kasis ve rögar kapağı aranır.</string>
+</resources>

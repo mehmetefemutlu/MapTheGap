@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mapthegap.vercel.app derlenmiş CSS'indeki değişkenler (:root) ve sınıflar; adlar sitedekiyle aynı -->
+<resources>
+    <color name="background">#EBEDEF</color>
+    <color name="foreground">#171B20</color>
+    <color name="card">#F9FAFB</color>
+    <color name="primary">#F9CC21</color>
+    <color name="primary_foreground">#171B20</color>
+    <color name="secondary">#DBDEE1</color>
+    <color name="muted_foreground">#575B62</color>
+    <color name="border">#CBCED2</color>
+    <color name="destructive">#DE3D34</color>
+    <color name="asphalt">#171B20</color>
+    <color name="asphalt_foreground">#EBEDEF</color>
+    <!-- Yol durumu göstergesi: Good = emerald-400, Fair = amber-400; kritik = destructive -->
+    <color name="good">#00D294</color>
+    <color name="fair">#FCBB00</color>
+
+    <!-- Görüntü üstü kart: asphalt %85, kenarlık asphalt-foreground/15, rozet /5, metin /70 -->
+    <color name="overlay_surface">#D9171B20</color>
+    <color name="overlay_border">#26EBEDEF</color>
+    <color name="overlay_chip">#0DEBEDEF</color>
+    <color name="overlay_muted">#B3EBEDEF</color>
+    <color name="ripple">#33171B20</color>
+</resources>
