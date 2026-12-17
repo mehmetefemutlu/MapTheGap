@@ -5,6 +5,7 @@
     <string name="tab_camera">Kamera</string>
     <string name="tab_video">Video</string>
     <string name="tab_photo">Fotoğraf</string>
+    <string name="tab_map">Harita</string>
     <string name="quality_label">YOL KALİTESİ</string>
     <string name="flag_cracks">Çatlak</string>
     <string name="flag_gravel">Çakıl/Bozuk Zemin</string>
@@ -30,4 +31,13 @@
     <string name="play">Oynat</string>
     <string name="pause">Duraklat</string>
     <string name="position">Video konumu</string>
+    <string name="map_locate">Konumuma git</string>
+    <string name="map_attribution" translatable="false">© OpenStreetMap katkıcıları</string>
+    <string name="gps_searching">KONUM ARANIYOR</string>
+    <string name="gps_lat">ENLEM</string>
+    <string name="gps_lon">BOYLAM</string>
+    <string name="gps_accuracy">DOĞRULUK</string>
+    <string name="history_title">OTURUM GEÇMİŞİ</string>
+    <string name="history_clear">Temizle</string>
+    <string name="history_empty">Henüz sonuç yok. Fotoğraf seç ya da kamerayla sür: hasar görülen ve konumu bilinen kareler buraya ve haritaya düşer.</string>
 </resources>

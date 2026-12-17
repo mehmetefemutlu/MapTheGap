@@ -41,9 +41,9 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ui = ActivityMainBinding.inflate(layoutInflater)
         setContentView(ui.root)
-        screens = listOf(CameraScreen(this), VideoScreen(this), PhotoScreen(this))
+        screens = listOf(CameraScreen(this), VideoScreen(this), PhotoScreen(this), MapScreen(this))
         screens.forEach { ui.content.addView(it.view) }
-        tabs = listOf(ui.tabCamera, ui.tabVideo, ui.tabPhoto)
+        tabs = listOf(ui.tabCamera, ui.tabVideo, ui.tabPhoto, ui.tabMap)
         tabs.forEachIndexed { i, t -> t.setOnClickListener { select(i) } }
         current = savedInstanceState?.getInt(TAB) ?: 0
         showCurrent()

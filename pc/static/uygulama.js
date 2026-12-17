@@ -12,6 +12,8 @@ const num = (v, d = 2) => v.toFixed(d).replace('.', ',')
 const level = s => s >= 88 ? ['İyi', C.good] : s >= 68 ? ['Orta', C.fair] : ['Kötü', C.critical]
 
 let mode = 'foto', run = 0         // run: her yeni kaynakta artar; eski işin sonucu ekrana yazılmaz
+let engine = 'fusion'              // fusion: YOLO11m + çok görevli model, yolo: yalnız Model2_ExpC YOLO11m, sunucu: backend /predict
+let photo = null                   // ekrandaki fotoğrafın dosyası: motor değişince yeniden analiz edilir
 let shown = null                   // {image, result}: ekrandaki kare ve sonucu
 let objectUrl = null, stream = null, reset = true, ticks = [], heat = []
 
@@ -71,7 +73,21 @@ function rows(list, items, empty) {
   }))
 }
 
+/** Hasar satırının alt yazısı: yalnız YOLO'da şerit bilgisi yoktur. */
+function where(r, d) {
+  if (r.mode === 'yolo') return 'YOLO11m'
+  if (r.mode === 'sunucu') return 'sunucu · ' + (r.server?.model || 'YOLO')
+  return d.ego ? 'kendi şeridinde' : 'şerit dışında'
+}
+
 function panel(r, fps) {
+  const fusion = engine === 'fusion'
+  $('flags').hidden = $('signBlock').hidden = !fusion
+  $('legend').hidden = !fusion || mode === 'harita'
+  $('yoloNote').hidden = fusion
+  $('yoloNote').textContent = engine === 'sunucu'
+    ? 'Sunucu: görüntü backend/ /predict ucuna gider (Model2_ExpC). Kalite kutulardan hesaplanır; şerit ve levha yok.'
+    : 'Yalnız YOLO11m: kalite kutulardan hesaplanır, birleşik puanla karşılaştırılamaz. Şerit ve levha yok.'
   const [name, color] = r ? level(r.score) : ['Görüntü bekleniyor', C.light]
   $('score').textContent = r ? r.score : '–'; $('level').textContent = name; $('level').style.color = color
   $('bar').style.width = (r ? r.score : 0) + '%'; $('bar').style.background = color
@@ -81,7 +97,7 @@ function panel(r, fps) {
   $('fCrack').className = f.has_cracks ? 'on' : ''; $('fGravel').className = f.has_gravel ? 'on' : ''; $('fSevere').className = f.has_severe_damage ? 'on' : ''
   const signs = (r?.signs || []).filter(s => s.stable && !s.hidden), wait = r ? 'Eşiği geçen tespit yok' : '–'
   $('nDamage').textContent = r ? '· ' + r.damages.length : ''; $('nSign').textContent = r ? '· ' + signs.length : ''
-  rows($('damages'), (r?.damages || []).map(d => [d.name, d.ego ? 'kendi şeridinde' : 'şerit dışında', d.conf]), wait)
+  rows($('damages'), (r?.damages || []).map(d => [d.name, where(r, d), d.conf]), wait)
   rows($('signs'), signs.map(s => [s.name, `tespit %${Math.round(s.det * 100)}`, s.prob]), wait)
   $('save').disabled = !r
 }
@@ -90,7 +106,7 @@ const note = t => { $('note').textContent = t || '' }
 
 async function analyse(blob, query) {
   let res
-  try { res = await fetch('/api/analiz?' + new URLSearchParams(query), { method: 'POST', body: blob }) }
+  try { res = await fetch('/api/analiz?' + new URLSearchParams({ ...query, motor: engine }), { method: 'POST', body: blob }) }
   catch { throw Error('Program kapanmış görünüyor. Terminalde yeniden başlat.') }
   const j = await res.json()
   if (!res.ok) throw Error(j.error)
@@ -109,8 +125,10 @@ function stop() {
 }
 
 function select(m) {
-  stop(); mode = m; note()
-  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.mode === m)
+  stop(); mode = m; photo = null; note()
+  for (const b of document.querySelectorAll('#sources button')) b.setAttribute('aria-selected', b.dataset.mode === m)
+  showMap(m === 'harita')
+  if (m === 'harita') { $('empty').hidden = true; $('player').hidden = $('cams').hidden = $('change').hidden = $('save').hidden = true; return }
   const [title, text, pick, accept] = TEXT[m]
   $('emptyTitle').textContent = title; $('emptyText').textContent = text; $('pick').textContent = pick; $('file').accept = accept
   $('empty').hidden = false; $('player').hidden = $('cams').hidden = $('change').hidden = true; $('save').hidden = false
@@ -123,11 +141,11 @@ function select(m) {
 }
 
 async function openPhoto(blob) {
-  stop(); const id = run; note('Analiz ediliyor…'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
+  stop(); photo = blob; const id = run; note('Analiz ediliyor…'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
   try {
     const [r, image] = await Promise.all([analyse(blob, { mod: 'foto' }), createImageBitmap(blob).catch(() => { throw Error('Bu dosya bir görüntü olarak açılamadı') })])
     if (id !== run) return
-    note(); show(image, r, null)
+    note(); show(image, r, null); record(image, r, blob.name || 'Fotoğraf', true)
   } catch (e) { if (id === run) fail(e.message) }
 }
 
@@ -177,10 +195,130 @@ async function loop(id) {
     try { r = await analyse(blob, query) } catch (e) { if (id === run) { stop(); fail(e.message) } return }
     if (id !== run) return
     const now = performance.now(); ticks.push(now); while (ticks.length > 2 && now - ticks[0] > 1500) ticks.shift()
-    shown?.image.close?.()
+    if (!records.some(h => h.image === shown?.image)) shown?.image.close?.() // geçmişteki kare kapatılmaz
     show(image, r, ticks.length > 1 ? (ticks.length - 1) * 1000 / (now - ticks[0]) : 0)
+    record(image, r, mode === 'video' ? `Video ${clock(t)}` : 'Kamera', false)
     if (mode === 'video') { heat.push([t, r.score]); drawHeat() }
   }
+}
+
+// ---- GPS, harita ve oturum geçmişi (eski Expo uygulamasının Road map ve History sekmeleri) ----
+const START = [39.9334, 32.8597], FRESH_MS = 60000, LIVE_EVERY_MS = 3000, MAX_HISTORY = 200
+let gps = null, gpsError = null                 // gps: {lat, lon, acc, speed (km/s veya null), at}; masaüstünde konum değişmedikçe yenisi gelmez, eşik bu yüzden 60 sn
+let lmap = null, me = null, meRing = null, hazards = null, centered = false
+const records = []                              // {id, at, name, image, result, gps, marker}
+let lastLive = 0
+
+const fix = () => gps && Date.now() - gps.at < FRESH_MS ? { lat: gps.lat, lon: gps.lon, acc: gps.acc } : null
+
+function watchGps() {
+  if (!navigator.geolocation) { gpsError = 'Bu tarayıcı konum vermiyor.'; return gpsPanel() }
+  navigator.geolocation.watchPosition(p => {
+    const c = p.coords
+    gps = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, speed: c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null, at: Date.now() }
+    gpsError = null; gpsPanel(); drawMe()
+  }, e => {
+    gpsError = e.code === e.PERMISSION_DENIED ? 'Konum izni verilmedi. Adres çubuğundaki konum simgesinden izin verebilirsin.' : 'Konum alınamadı: ' + e.message
+    gpsPanel()
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 })
+}
+
+function gpsPanel() {
+  const live = fix()
+  $('gpsState').textContent = gpsError ? 'Konum yok' : live ? 'Konum açık' : 'Konum aranıyor…'
+  $('gpsState').style.color = gpsError ? C.critical : live ? C.good : C.light
+  $('gLat').textContent = gps ? gps.lat.toFixed(6) : '–'
+  $('gLon').textContent = gps ? gps.lon.toFixed(6) : '–'
+  $('gSpeed').textContent = gps?.speed != null ? num(gps.speed, 1) + ' km/s' : '–'
+  $('gAcc').textContent = gps ? num(gps.acc, 1) + ' m' : '–'
+  $('gpsError').textContent = gpsError || ''
+  $('locate').disabled = !gps
+}
+
+function ensureMap() {
+  if (lmap || typeof L === 'undefined') return
+  lmap = L.map('map', { zoomControl: true }).setView(START, 13)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap katkıcıları' }).addTo(lmap)
+  hazards = L.layerGroup().addTo(lmap)
+  for (const h of records) addMarker(h)
+  drawMe()
+}
+
+function drawMe() {
+  if (!lmap || !gps) return
+  const p = [gps.lat, gps.lon]
+  if (!me) {
+    meRing = L.circle(p, { radius: gps.acc || 0, color: '#2563eb', weight: 1, fillOpacity: .15 }).addTo(lmap)
+    me = L.circleMarker(p, { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(lmap).bindTooltip('Konumun')
+  } else { me.setLatLng(p); meRing.setLatLng(p).setRadius(gps.acc || 0) }
+  if (!centered) { lmap.setView(p, 17); centered = true }
+}
+
+function showMap(on) {
+  $('view').hidden = on; $('map').hidden = $('locate').hidden = !on
+  $('gpsPanel').hidden = $('historyCard').hidden = !on
+  $('resultHud').hidden = $('lists').hidden = on
+  if (on) { $('legend').hidden = true; ensureMap(); setTimeout(() => lmap?.invalidateSize(), 0); gpsPanel() }
+}
+
+/** En kötü hasara göre işaret rengi: çukur kırmızı, çatlak sarı, yalnız kasis/rögar veya hasarsız yeşil. */
+const markColor = r => r.damages.some(d => d.cls === 'pothole') ? C.critical : r.damages.some(d => d.cls === 'crack') ? C.fair : C.good
+const summary = r => r.damages.length ? r.damages.map(d => d.name).join(', ') : 'Hasar yok'
+
+function addMarker(h) {
+  if (!hazards || !h.gps) return
+  h.marker = L.circleMarker([h.gps.lat, h.gps.lon], { radius: 8, color: C.asphalt, weight: 2, fillColor: markColor(h.result), fillOpacity: .9 })
+    .bindPopup(`<b>${h.name}</b><br>${summary(h.result)}<br>Kalite ${h.result.score} · ${new Date(h.at).toLocaleTimeString('tr-TR')}`)
+    .addTo(hazards)
+}
+
+/** Fotoğraflar hep kaydedilir; video ve kamerada yalnız konumlu ve hasarlı kareler, en çok 3 saniyede bir. */
+function record(image, result, name, still) {
+  const here = fix()
+  if (!still) {
+    if (!here || !result.damages.length || Date.now() - lastLive < LIVE_EVERY_MS) return
+    lastLive = Date.now()
+  }
+  const h = { id: Date.now() + Math.random(), at: Date.now(), name, image, result, gps: here }
+  records.unshift(h); addMarker(h)
+  while (records.length > MAX_HISTORY) { const old = records.pop(); old.marker?.remove(); if (old.image !== shown?.image) old.image.close?.() }
+  drawHistory()
+}
+
+function thumb(image) {
+  const c = document.createElement('canvas'), k = 128 / Math.max(image.width, image.height)
+  c.width = Math.round(image.width * k); c.height = Math.round(image.height * k)
+  c.getContext('2d').drawImage(image, 0, 0, c.width, c.height)
+  const img = new Image(); img.alt = ''; img.src = c.toDataURL('image/jpeg', .7); return img
+}
+
+function drawHistory() {
+  $('nHistory').textContent = '· ' + records.length; $('clearHistory').disabled = !records.length
+  $('history').replaceChildren(...(records.length ? records : [null]).map(h => {
+    const li = document.createElement('li')
+    if (!h) { li.className = 'none'; li.textContent = 'Henüz analiz yok.'; return li }
+    h.thumb ||= thumb(h.image)
+    const left = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), p = document.createElement('span')
+    b.textContent = h.name
+    s.textContent = `${new Date(h.at).toLocaleTimeString('tr-TR')} · ${summary(h.result)}${h.gps ? '' : ' · konum yok'}`
+    p.textContent = h.result.score; p.style.color = level(h.result.score)[1]
+    left.append(b, s); li.append(h.thumb, left, p)
+    li.onclick = () => openRecord(h)
+    return li
+  }))
+}
+
+/** Kaydı açar: konumluysa haritada gösterir, değilse fotoğraf sekmesinde sonucuyla birlikte. */
+function openRecord(h) {
+  if (h.gps && lmap && mode === 'harita') { lmap.setView([h.gps.lat, h.gps.lon], 18); h.marker?.openPopup(); return }
+  select('foto'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
+  show(h.image, h.result, null)
+}
+
+$('locate').onclick = () => gps && lmap?.setView([gps.lat, gps.lon], 17)
+$('clearHistory').onclick = () => {
+  for (const h of records.splice(0)) { h.marker?.remove(); if (h.image !== shown?.image) h.image.close?.() }
+  drawHistory()
 }
 
 // ---- Video denetimi ----
@@ -221,7 +359,26 @@ $('save').onclick = () => {
   const x = c.getContext('2d'); x.drawImage(image, 0, 0, c.width, c.height); overlay(x, r, 0, 0, k, Math.max(c.width, c.height) / 1100)
   c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `mapthegap_${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) })
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => select(b.dataset.mode))
+document.querySelectorAll('#sources button').forEach(b => b.onclick = () => select(b.dataset.mode))
+
+/** Motor değişince fotoğraf yeniden analiz edilir; video ve kamerada sonraki kareler yeni motora gider. İki motorun puanı karşılaştırılamaz, şerit grafiği silinir. */
+function setEngine(e) {
+  engine = e
+  for (const b of document.querySelectorAll('#engines button')) b.setAttribute('aria-checked', b.dataset.engine === e)
+  if (photo && mode === 'foto') return openPhoto(photo)
+  reset = true; ticks = []; heat = []; if (mode === 'video') drawHeat()
+  panel(shown?.result.mode === e ? shown.result : null) // video ve kamerada yeni motorun ilk karesi gelene kadar
+  if (e === 'sunucu') void checkServer()
+}
+
+/** Sunucu motoru seçilince backend'e ulaşılıp ulaşılmadığı hemen söylenir; analiz anında da hata mesajı gelir. */
+async function checkServer() {
+  try {
+    const s = await (await fetch('/api/sunucu')).json()
+    if (engine === 'sunucu') note(s.ulasilabilir ? '' : `Sunucuya ulaşılamıyor (${s.url}). Backend'i başlat: cd backend && .venv/Scripts/python -m uvicorn main:app --port 8000`)
+  } catch { /* PC sunucusu kapalıysa analiz sırasında zaten söylenir */ }
+}
+document.querySelectorAll('#engines button').forEach(b => b.onclick = () => b.dataset.engine !== engine && setEngine(b.dataset.engine))
 document.addEventListener('keydown', e => {
   if (mode !== 'video' || $('player').hidden || /BUTTON|INPUT|SELECT/.test(e.target.tagName)) return
   if (e.code === 'Space') { e.preventDefault(); toggle() }
@@ -236,4 +393,5 @@ addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.cla
 new ResizeObserver(() => { paint(); if (heat.length) drawHeat() }).observe(view)
 
 let samples = {}
-fetch('/api/durum').then(r => r.json()).then(d => { samples = { foto: d.ornekler.foto, video: d.ornekler.video } }).catch(() => {}).finally(() => document.fonts.ready.then(() => select('foto')))
+fetch('/api/durum').then(r => r.json()).then(d => { samples = { foto: d.ornekler.foto, video: d.ornekler.video }; if (d.varsayilan) engine = d.varsayilan }).catch(() => {})
+  .finally(() => document.fonts.ready.then(() => { setEngine(engine); select('foto'); drawHistory(); watchGps() }))

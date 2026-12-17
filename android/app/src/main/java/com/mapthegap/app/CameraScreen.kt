@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Handler
@@ -141,7 +142,14 @@ class CameraScreen(private val app: MainActivity) : Screen, DisplayManager.Displ
             image.use { rgbaToArgb(it.planes[0].buffer, it.planes[0].rowStride, w, h, argb) }
             val r = engine.infer(argb, w, h, useTemporalFilter = true, tsMs = ts)
             val rate = fps.tick()
-            recorder?.add(r, sensors.takePeak(), sensors.location)
+            val fix = sensors.location
+            recorder?.add(r, sensors.takePeak(), fix)
+            // Hasar görülen ve konumu bilinen kare oturum geçmişine ve haritaya, en çok üç saniyede bir
+            if (r.damages.isNotEmpty() && fix != null && Session.takeLiveSlot()) {
+                val frame = Bitmap.createBitmap(argb, 0, w, w, h, Bitmap.Config.ARGB_8888)
+                Session.record("Kamera", frame, r, fix)
+                frame.recycle()
+            }
             app.runOnUiThread {
                 if (!visible) return@runOnUiThread
                 hud.show(r, rate)
