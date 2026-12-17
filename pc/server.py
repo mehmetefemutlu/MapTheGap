@@ -21,7 +21,7 @@ from PIL import Image, ImageOps
 
 if "--cpu" in sys.argv:  # motor yüklenirken okunur
     os.environ["MTG_CPU"] = "1"
-from motor import Engine
+from motor import MODES, Engine
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -40,6 +40,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     engine: Engine
     hosts: set[str]
+    default_mode = "fusion"
 
     def log_message(self, *a):
         pass
@@ -70,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlparse(self.path).path)
         if path == "/api/durum":
-            return self.json({"ornekler": samples(), "model": self.engine.y["name"]})
+            return self.json({"ornekler": samples(), "model": self.engine.y["name"], "modlar": list(MODES), "varsayilan": self.default_mode})
         m = re.fullmatch(r"/ornek/(foto|video)/([^/]+)", path)
         root = SAMPLES[m[1]] if m else STATIC
         f = (root / (m[2] if m else "index.html" if path == "/" else path.lstrip("/"))).resolve()
@@ -122,6 +123,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path != "/api/analiz":
             return self.json({"error": "bulunamadı"}, 404)
         q = parse_qs(url.query)
+        mode = q.get("motor", [self.default_mode])[0]
+        if mode not in MODES:
+            return self.json({"error": f"Bilinmeyen motor: {mode}"}, 400)
         try:
             im = Image.open(io.BytesIO(body))
             im = ImageOps.exif_transpose(im).convert("RGB")
@@ -131,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if "sifirla" in q:
                 self.engine.reset()
-            self.json(self.engine.infer(im, still=q.get("mod") == ["foto"], ts=float(q.get("ts", ["0"])[0])))
+            self.json(self.engine.infer(im, still=q.get("mod") == ["foto"], ts=float(q.get("ts", ["0"])[0]), mode=mode))
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
         except Exception as e:
@@ -145,10 +149,12 @@ def main():
     ap.add_argument("--threads", type=int, help="model başına iş parçacığı")
     ap.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
     ap.add_argument("--cpu", action="store_true", help="ekran kartı olsa da işlemcide çalıştır")
+    ap.add_argument("--motor", choices=MODES, default="fusion", help="açılıştaki motor (arayüzden değiştirilebilir)")
     a = ap.parse_args()
+    Handler.default_mode = a.motor
     print("Modeller yükleniyor…", flush=True)
     Handler.engine = Engine(threads=a.threads)
-    Handler.engine.infer(Image.new("RGB", (640, 360)), still=True)  # ilk çağrının gecikmesi kullanıcıya yansımasın
+    Handler.engine.infer(Image.new("RGB", (640, 360)), still=True)  # ilk çağrının gecikmesi kullanıcıya yansımasın (iki model de ısınır)
     Handler.hosts = {f"127.0.0.1:{a.port}", f"localhost:{a.port}"}
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)

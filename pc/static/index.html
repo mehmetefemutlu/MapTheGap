@@ -11,7 +11,11 @@
 <header>
   <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="4.8" fill="none" stroke="#171B20" stroke-width="2"/><circle cx="14" cy="14" r="7" fill="#171B20"/><circle cx="14" cy="14" r="5" fill="#F9CC21"/></svg>
   <h1>MapTheGap</h1>
-  <nav role="tablist" aria-label="Kaynak">
+  <div id="engines" class="seg" role="radiogroup" aria-label="Motor">
+    <button role="radio" data-engine="fusion" title="Hasar kutuları YOLO11m'den; şerit, levha, çatlak maskesi ve yol kalitesi çok görevli modelden">Birleşik</button>
+    <button role="radio" data-engine="yolo" title="Yalnız Model2_ExpC YOLO11m; yol kalitesi kutulardan hesaplanır">Yalnız YOLO</button>
+  </div>
+  <nav id="sources" role="tablist" aria-label="Kaynak">
     <button role="tab" data-mode="foto">Fotoğraf</button>
     <button role="tab" data-mode="video">Video</button>
     <button role="tab" data-mode="kamera">Kamera</button>
@@ -38,13 +42,14 @@
         <div class="right"><strong id="ms">– ms</strong><span id="fps"></span></div>
       </div>
       <div class="bar"><i id="bar"></i></div>
-      <div class="flags"><span id="fCrack">Çatlak</span><span id="fGravel">Çakıl/Bozuk Zemin</span><span id="fSevere">Ağır Hasar</span></div>
+      <div class="flags" id="flags"><span id="fCrack">Çatlak</span><span id="fGravel">Çakıl/Bozuk Zemin</span><span id="fSevere">Ağır Hasar</span></div>
+      <p id="yoloNote" class="hint" hidden>Yalnız YOLO11m: kalite kutulardan hesaplanır, birleşik puanla karşılaştırılamaz. Şerit ve levha yok.</p>
     </div>
     <div class="card" id="lists">
       <h3>HASARLAR <span id="nDamage"></span></h3><ul id="damages"></ul>
-      <h3>LEVHALAR <span id="nSign"></span></h3><ul id="signs"></ul>
+      <div id="signBlock"><h3>LEVHALAR <span id="nSign"></span></h3><ul id="signs"></ul></div>
     </div>
-    <div class="legend"><span><i class="lane"></i>Kendi şeridin</span><span><i class="in"></i>Şeritteki çatlak</span><span><i class="out"></i>Şerit dışı çatlak</span></div>
+    <div class="legend" id="legend"><span><i class="lane"></i>Kendi şeridin</span><span><i class="in"></i>Şeritteki çatlak</span><span><i class="out"></i>Şerit dışı çatlak</span></div>
   </aside>
   <footer id="bottom">
     <div id="player">

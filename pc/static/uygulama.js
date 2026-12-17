@@ -12,6 +12,8 @@ const num = (v, d = 2) => v.toFixed(d).replace('.', ',')
 const level = s => s >= 88 ? ['İyi', C.good] : s >= 68 ? ['Orta', C.fair] : ['Kötü', C.critical]
 
 let mode = 'foto', run = 0         // run: her yeni kaynakta artar; eski işin sonucu ekrana yazılmaz
+let engine = 'fusion'              // fusion: YOLO11m + çok görevli model, yolo: yalnız Model2_ExpC YOLO11m
+let photo = null                   // ekrandaki fotoğrafın dosyası: motor değişince yeniden analiz edilir
 let shown = null                   // {image, result}: ekrandaki kare ve sonucu
 let objectUrl = null, stream = null, reset = true, ticks = [], heat = []
 
@@ -71,7 +73,16 @@ function rows(list, items, empty) {
   }))
 }
 
+/** Hasar satırının alt yazısı: yalnız YOLO'da şerit bilgisi yoktur. */
+function where(r, d) {
+  if (r.mode === 'yolo') return 'YOLO11m'
+  return d.ego ? 'kendi şeridinde' : 'şerit dışında'
+}
+
 function panel(r, fps) {
+  const fusion = engine === 'fusion'
+  $('flags').hidden = $('signBlock').hidden = $('legend').hidden = !fusion
+  $('yoloNote').hidden = fusion
   const [name, color] = r ? level(r.score) : ['Görüntü bekleniyor', C.light]
   $('score').textContent = r ? r.score : '–'; $('level').textContent = name; $('level').style.color = color
   $('bar').style.width = (r ? r.score : 0) + '%'; $('bar').style.background = color
@@ -81,7 +92,7 @@ function panel(r, fps) {
   $('fCrack').className = f.has_cracks ? 'on' : ''; $('fGravel').className = f.has_gravel ? 'on' : ''; $('fSevere').className = f.has_severe_damage ? 'on' : ''
   const signs = (r?.signs || []).filter(s => s.stable && !s.hidden), wait = r ? 'Eşiği geçen tespit yok' : '–'
   $('nDamage').textContent = r ? '· ' + r.damages.length : ''; $('nSign').textContent = r ? '· ' + signs.length : ''
-  rows($('damages'), (r?.damages || []).map(d => [d.name, d.ego ? 'kendi şeridinde' : 'şerit dışında', d.conf]), wait)
+  rows($('damages'), (r?.damages || []).map(d => [d.name, where(r, d), d.conf]), wait)
   rows($('signs'), signs.map(s => [s.name, `tespit %${Math.round(s.det * 100)}`, s.prob]), wait)
   $('save').disabled = !r
 }
@@ -90,7 +101,7 @@ const note = t => { $('note').textContent = t || '' }
 
 async function analyse(blob, query) {
   let res
-  try { res = await fetch('/api/analiz?' + new URLSearchParams(query), { method: 'POST', body: blob }) }
+  try { res = await fetch('/api/analiz?' + new URLSearchParams({ ...query, motor: engine }), { method: 'POST', body: blob }) }
   catch { throw Error('Program kapanmış görünüyor. Terminalde yeniden başlat.') }
   const j = await res.json()
   if (!res.ok) throw Error(j.error)
@@ -109,8 +120,8 @@ function stop() {
 }
 
 function select(m) {
-  stop(); mode = m; note()
-  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.mode === m)
+  stop(); mode = m; photo = null; note()
+  for (const b of document.querySelectorAll('#sources button')) b.setAttribute('aria-selected', b.dataset.mode === m)
   const [title, text, pick, accept] = TEXT[m]
   $('emptyTitle').textContent = title; $('emptyText').textContent = text; $('pick').textContent = pick; $('file').accept = accept
   $('empty').hidden = false; $('player').hidden = $('cams').hidden = $('change').hidden = true; $('save').hidden = false
@@ -123,7 +134,7 @@ function select(m) {
 }
 
 async function openPhoto(blob) {
-  stop(); const id = run; note('Analiz ediliyor…'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
+  stop(); photo = blob; const id = run; note('Analiz ediliyor…'); $('change').hidden = false; $('change').textContent = 'Başka fotoğraf'
   try {
     const [r, image] = await Promise.all([analyse(blob, { mod: 'foto' }), createImageBitmap(blob).catch(() => { throw Error('Bu dosya bir görüntü olarak açılamadı') })])
     if (id !== run) return
@@ -221,7 +232,17 @@ $('save').onclick = () => {
   const x = c.getContext('2d'); x.drawImage(image, 0, 0, c.width, c.height); overlay(x, r, 0, 0, k, Math.max(c.width, c.height) / 1100)
   c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `mapthegap_${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) })
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => select(b.dataset.mode))
+document.querySelectorAll('#sources button').forEach(b => b.onclick = () => select(b.dataset.mode))
+
+/** Motor değişince fotoğraf yeniden analiz edilir; video ve kamerada sonraki kareler yeni motora gider. İki motorun puanı karşılaştırılamaz, şerit grafiği silinir. */
+function setEngine(e) {
+  engine = e
+  for (const b of document.querySelectorAll('#engines button')) b.setAttribute('aria-checked', b.dataset.engine === e)
+  if (photo && mode === 'foto') return openPhoto(photo)
+  reset = true; ticks = []; heat = []; if (mode === 'video') drawHeat()
+  panel(shown?.result.mode === e ? shown.result : null) // video ve kamerada yeni motorun ilk karesi gelene kadar
+}
+document.querySelectorAll('#engines button').forEach(b => b.onclick = () => b.dataset.engine !== engine && setEngine(b.dataset.engine))
 document.addEventListener('keydown', e => {
   if (mode !== 'video' || $('player').hidden || /BUTTON|INPUT|SELECT/.test(e.target.tagName)) return
   if (e.code === 'Space') { e.preventDefault(); toggle() }
@@ -236,4 +257,5 @@ addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.cla
 new ResizeObserver(() => { paint(); if (heat.length) drawHeat() }).observe(view)
 
 let samples = {}
-fetch('/api/durum').then(r => r.json()).then(d => { samples = { foto: d.ornekler.foto, video: d.ornekler.video } }).catch(() => {}).finally(() => document.fonts.ready.then(() => select('foto')))
+fetch('/api/durum').then(r => r.json()).then(d => { samples = { foto: d.ornekler.foto, video: d.ornekler.video }; if (d.varsayilan) engine = d.varsayilan }).catch(() => {})
+  .finally(() => document.fonts.ready.then(() => { setEngine(engine); select('foto') }))
