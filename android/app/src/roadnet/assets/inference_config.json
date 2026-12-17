@@ -1,0 +1,128 @@
+{
+  "contract_version": 1,
+  "models": {
+    "main": "best.onnx",
+    "sign": "best_sign.onnx",
+    "main_outputs": [
+      "boxes",
+      "scores",
+      "seg",
+      "quality",
+      "flags",
+      "sign_feat"
+    ],
+    "sign_rule": "sign grafı yalnız elenmemiş levha kutusu varsa çağrılır: (sign_feat, boxes[K,4] ağ pikseli) -> probs[K,24]"
+  },
+  "input": {
+    "height": 384,
+    "width": 640,
+    "layout": "NCHW",
+    "color": "RGB",
+    "range": [
+      0,
+      1
+    ],
+    "resize": "letterbox, bilinear, ortalı",
+    "pad_value": 114
+  },
+  "classes": {
+    "det": [
+      "pothole",
+      "speed_bump",
+      "alligator_crack",
+      "linear_crack",
+      "tr_sign_danger",
+      "tr_sign_regulatory",
+      "tr_sign_info",
+      "tr_sign_workzone"
+    ],
+    "sign": [
+      "sign_bumpy_road",
+      "sign_bump",
+      "sign_slippery",
+      "sign_loose_gravel",
+      "sign_workzone",
+      "sign_narrow_road",
+      "sign_curve_right",
+      "sign_curve_left",
+      "sign_stop",
+      "sign_yield",
+      "sign_speed_20",
+      "sign_speed_30",
+      "sign_speed_50",
+      "sign_speed_70",
+      "sign_speed_80",
+      "sign_speed_90",
+      "sign_speed_110",
+      "sign_speed_120",
+      "sign_no_entry",
+      "sign_no_turn",
+      "sign_pedestrian",
+      "sign_bump_info",
+      "sign_one_way",
+      "sign_other"
+    ],
+    "seg": [
+      "background",
+      "ego_lane",
+      "other_lane",
+      "lane_line",
+      "gravel_loose_surface",
+      "fine_crack"
+    ],
+    "flags": [
+      "has_gravel",
+      "has_cracks",
+      "has_severe_damage"
+    ]
+  },
+  "nms": {
+    "iou": 0.5,
+    "rule": "hasarda sınıf bazlı; dört levha grubu birlikte"
+  },
+  "damage": {
+    "conf": {
+      "pothole": 0.35,
+      "speed_bump": 0.42,
+      "alligator_crack": 0.42,
+      "linear_crack": 0.42
+    },
+    "disabled": [
+      "speed_bump"
+    ]
+  },
+  "signs": {
+    "det_conf": 0.5,
+    "class_prob": 0.72,
+    "hide_on_screen": [
+      "sign_other"
+    ],
+    "temporal": {
+      "window_frames": 8,
+      "min_hits": 5,
+      "rule": "sınıf, içinde bulunulan kare dahil son window_frames karenin en az min_hits tanesinde görüldüyse ekrana basılır"
+    }
+  },
+  "flags": {
+    "thresholds": {
+      "has_gravel": 0.5,
+      "has_cracks": 0.68,
+      "has_severe_damage": 0.5
+    }
+  },
+  "seg": {
+    "threshold": 0.5
+  },
+  "ego_lane": {
+    "min_lane_area": 0.005,
+    "min_box_cover": 0.1,
+    "rule": "kutunun alt yarısında ego hücresi >= diğer şerit hücresi ve >= min_box_cover x alan"
+  },
+  "crack_density": {
+    "field": "ego_crack_ratio",
+    "show_only_if": "has_cracks"
+  },
+  "runtime": {
+    "onnx_intra_op_num_threads": 4
+  }
+}

@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Telefon için yalnız arm64. x86_64 emülatörde denemek için: ./gradlew assembleYoloDebug -Pabi=x86_64
+// Telefon için yalnız arm64. x86_64 emülatörde denemek için: ./gradlew assembleFusionDebug -Pabi=x86_64
 val abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
 // 1.32.0 arm64 kitaplığı yüklenirken çöküyor (Android 17 emülatörünün ARM çevirisinde; gerçek telefonda denenmedi) ve iki kat büyük.
 val ort = "1.23.0"
@@ -18,16 +18,22 @@ android {
         targetSdk = 34
         ndk { abiFilters += abi }
     }
-    // yolo: Model2_ExpC/best.pt (YOLO11m). Çok görevli modelin çeşidi (RoadNetEngine) bu depoda yok; model dosyaları paylaşılmadı
+    // yolo: yalnız Model2_ExpC/best.pt (YOLO11m), 0.3. fusion: hasar kutuları ondan; şerit, levha, çatlak maskesi, bayrak ve yol kalitesi çok görevli modelden, 0.4
     flavorDimensions += "model"
     productFlavors {
         create("yolo") {
-            isDefault = true
             applicationIdSuffix = ".yolo"
             versionCode = 3
             versionName = "0.3"
         }
+        create("fusion") {
+            isDefault = true
+            applicationIdSuffix = ".fusion"
+            versionCode = 4
+            versionName = "0.4"
+        }
     }
+    sourceSets["fusion"].assets.srcDirs("src/roadnet/assets", "src/yolo/assets")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
