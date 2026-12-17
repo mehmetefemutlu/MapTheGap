@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- -1px = match_parent; yatayda kart görüntünün yalnız bir köşesini kaplar -->
+    <dimen name="hud_width">-1px</dimen>
+    <!-- genişliğin paylaşımı: sekmeler / marka adı ve kayıt düğmesi / sensörler -->
+    <item name="tabs_weight" type="dimen" format="float">1.9</item>
+    <item name="record_weight" type="dimen" format="float">1.75</item>
+</resources>
