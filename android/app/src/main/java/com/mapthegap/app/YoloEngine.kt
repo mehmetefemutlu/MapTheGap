@@ -60,10 +60,7 @@ class YoloEngine(val config: YoloConfig, model: ByteArray, xnnpack: Boolean? = n
         val t0 = System.nanoTime()
         val lb = Letterbox(w, h, config.netW, config.netH)
         pre.toTensor(pre.letterbox(argb, w, h, lb), input)
-        val out = OnnxTensor.createTensor(env, input.rewind() as FloatBuffer, longArrayOf(1, 3, config.netH.toLong(), config.netW.toLong())).use { x ->
-            session.run(mapOf(verified.inputName to x)).use { it.floats(session.outputNames.first()) }
-        }
-        val damages = select(out, config.classes.size, config.conf, config.iou).map { d ->
+        val damages = detect(input).map { d ->
             fun x(v: Float) = lb.srcX(v.toDouble()).coerceIn(0.0, w.toDouble()).toFloat()
             fun y(v: Float) = lb.srcY(v.toDouble()).coerceIn(0.0, h.toDouble()).toFloat()
             Damage(config.classes[d.cls], d.conf, floatArrayOf(x(d.box[0]), y(d.box[1]), x(d.box[2]), y(d.box[3])), inEgoLane = false)
@@ -73,6 +70,14 @@ class YoloEngine(val config: YoloConfig, model: ByteArray, xnnpack: Boolean? = n
             it.still = !useTemporalFilter
             it.latencyMs = (System.nanoTime() - t0) / 1e6f
         }
+    }
+
+    /** Letterbox uygulanmış hazır girdi [1,3,H,W]; kutular ağ pikselinde. */
+    fun detect(input: FloatBuffer): List<Candidate> {
+        val out = OnnxTensor.createTensor(env, input.rewind() as FloatBuffer, longArrayOf(1, 3, config.netH.toLong(), config.netW.toLong())).use { x ->
+            session.run(mapOf(verified.inputName to x)).use { it.floats(session.outputNames.first()) }
+        }
+        return select(out, config.classes.size, config.conf, config.iou)
     }
 
     override fun close() = session.close()
