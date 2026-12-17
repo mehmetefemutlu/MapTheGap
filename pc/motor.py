@@ -35,6 +35,8 @@ NAMES = {
 
 
 MODES = ("fusion", "yolo")
+# PostProcessor.EGO_PENALTY: birleşik skordan kendi şeridindeki hasar başına düşülen puan
+EGO_PENALTY = {"pothole": 15, "alligator_crack": 10, "crack": 5}
 YOLO_WEIGHT = {"pothole": 1.0, "crack": 0.5}  # YoloEngine.WEIGHT: kasis ve rögar hasar değildir
 
 
@@ -234,6 +236,6 @@ class Engine:
 
     @staticmethod
     def _score(q, damages, flag) -> int:
-        """Ekrandaki 0-100 puan: modelin kalite çıktısı - kendi şeridindeki çukur başına 15 (en çok 45); ağır hasarda en çok 50."""
-        s = math.floor(q * 100 + .5) - min(45, 15 * sum(d["ego"] and d["cls"] == "pothole" for d in damages))
+        """Ekrandaki 0-100 puan: modelin kalite çıktısı - kendi şeridindeki hasarlar (EGO_PENALTY, en çok 45); ağır hasarda en çok 50."""
+        s = math.floor(q * 100 + .5) - min(45, sum(EGO_PENALTY.get(d["cls"], 0) for d in damages if d["ego"]))
         return max(0, min(100, min(s, 50) if flag.get("has_severe_damage") else s))
