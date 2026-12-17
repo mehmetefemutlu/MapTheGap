@@ -60,14 +60,20 @@ class FrameResult(
         }
     }
 
-    /** Ekrandaki 0–100 skor: modelin ham [quality] çıktısından kendi şeridindeki hasarlar düşülür. Ham değer değişmez. */
+    /**
+     * Ekrandaki 0–100 skor: modelin ham [quality] çıktısından kendi şeridindeki hasarlar düşülür. Ham değer değişmez.
+     * crack birleşik çeşitte YOLO'nun genel çatlak sınıfıdır: ince çatlağı da kapsadığı için alligator_crack'ten hafif.
+     */
     val displayQualityScore: Int
         get() {
-            val penalty = damages.filter { it.inEgoLane }.sumOf { (if (it.cls == "pothole") 15 else if (it.cls == "alligator_crack") 10 else 0).toInt() }
+            val penalty = damages.filter { it.inEgoLane }.sumOf { EGO_PENALTY[it.cls] ?: 0 }
             val score = (quality * 100).roundToInt() - min(penalty, 45)
             return (if (flags["has_severe_damage"] == true) min(score, 50) else score).coerceIn(0, 100)
         }
 }
+
+/** Kendi şeridindeki hasar başına düşülen puan. */
+private val EGO_PENALTY = mapOf("pothole" to 15, "alligator_crack" to 10, "crack" to 5)
 
 class Candidate(val box: FloatArray, val conf: Float, val cls: Int)
 

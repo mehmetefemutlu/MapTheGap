@@ -10,7 +10,7 @@ Both install side by side.
 |---|---|---|
 | Pothole, crack, speed bump, manhole boxes | YOLO11m (`Model2_ExpC/best.pt`) | YOLO11m |
 | Own lane, traffic signs, crack mask, gravel and severe damage flags | multi-task model | not available |
-| Road quality score | multi-task model output, lowered by potholes in the own lane | computed from the boxes |
+| Road quality score | multi-task model output, minus 15 per pothole and 5 per crack in the own lane (at most 45) | computed from the boxes |
 | Time per frame on a realme 12 Lite | 1.3 to 1.6 s | about 1.1 s |
 
 In `fusion` both models see the same frame. The multi-task model's own damage boxes are ignored, and its lane mask decides whether a YOLO box is in the own lane.
@@ -59,5 +59,5 @@ It was also trained on RDD2022, RTK (CC BY 4.0), CrackSeg9k and two Turkish traf
 
 - Under 1 FPS on a realme 12 Lite. Live camera mode can miss hazards at driving speed.
 - In `yolo`, the road quality score is **not** a model output (`YoloEngine.quality`). The two variants' scores are not comparable.
-- Cracks found by YOLO do not lower the `fusion` score directly. It already reflects cracks through the multi-task model.
+- In `fusion`, a YOLO crack in the own lane costs 5 points. The multi-task model's quality output may already reflect the same cracks, so they can count twice.
 - YOLO11 is AGPL-3.0. This repository has no license yet; settle that before distributing the app. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
