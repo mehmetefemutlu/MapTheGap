@@ -34,6 +34,8 @@ class FrameResult(
     val masks: Masks,
     /** Yalnız kutu veren tespit modelinin adı; çok görevli modelde null. */
     val detector: String? = null,
+    /** Hasar kutuları ayrı bir tespit modelinden geldiyse onun adı (birleşik çeşit). */
+    val damageModel: String? = null,
 ) {
     var latencyMs = 0f
 
@@ -69,6 +71,9 @@ class FrameResult(
 
 class Candidate(val box: FloatArray, val conf: Float, val cls: Int)
 
+/** Başka bir tespit modelinin hasar kutuları (ağ pikselinde). */
+class ExternalDamages(val model: String, val classes: List<String>, val boxes: List<Candidate>)
+
 /** infer_video.py ve postprocess.py'deki kuralların karşılığı. */
 class PostProcessor(private val c: Contract) {
     private val baseConf = min(c.damageConf.min(), c.signDetConf).toFloat()
@@ -102,8 +107,11 @@ class PostProcessor(private val c: Contract) {
 
     fun isSign(d: Candidate) = d.cls >= c.numDamage
 
-    /** signProbs: isSign adaylarıyla aynı sırada, kutu başına sınıf olasılıkları. */
-    fun build(selected: List<Candidate>, signProbs: List<FloatArray>, seg: FloatArray, segW: Int, segH: Int, quality: Float, flagProbs: FloatArray, lb: Letterbox): FrameResult {
+    /**
+     * signProbs: isSign adaylarıyla aynı sırada, kutu başına sınıf olasılıkları.
+     * external: verilirse hasar kutuları bu modelden alınır, selected içindekiler yok sayılır; şerit kuralı ikisinde de aynıdır.
+     */
+    fun build(selected: List<Candidate>, signProbs: List<FloatArray>, seg: FloatArray, segW: Int, segH: Int, quality: Float, flagProbs: FloatArray, lb: Letterbox, external: ExternalDamages? = null): FrameResult {
         val stride = c.netW.toDouble() / segW
         val (y0, y1) = span(lb.padY, lb.srcH * lb.scale, segH, stride)
         val (x0, x1) = span(lb.padX, lb.srcW * lb.scale, segW, stride)
@@ -130,13 +138,15 @@ class PostProcessor(private val c: Contract) {
         for (d in selected) {
             val box = toSource(d.box, lb)
             if (!isSign(d)) {
-                damages.add(Damage(c.detClasses[d.cls], d.conf, box, inEgo(d.box, ego, other, segW, segH, stride)))
+                if (external == null) damages.add(Damage(c.detClasses[d.cls], d.conf, box, inEgo(d.box, ego, other, segW, segH, stride)))
                 continue
             }
             val p = signProbs[s++]
             val j = p.indices.maxBy { p[it] }
             if (p[j] >= c.signProb) signs.add(Sign(c.signClasses[j], c.detClasses[d.cls], d.conf, p[j], box))
         }
+
+        external?.boxes?.mapTo(damages) { Damage(external.classes[it.cls], it.conf, toSource(it.box, lb), inEgo(it.box, ego, other, segW, segH, stride)) }
 
         val flags = c.flagNames.indices.associate { c.flagNames[it] to (flagProbs[it] >= c.flagThresholds[it]) }
         val mw = x1 - x0
@@ -148,6 +158,7 @@ class PostProcessor(private val c: Contract) {
             if (egoN >= c.minLaneArea * mw * mh && egoN > 0) crackN.toFloat() / egoN else null,
             quality.coerceIn(0f, 1f), flags, c.flagNames.indices.associate { c.flagNames[it] to flagProbs[it] },
             Masks(mw, mh, BooleanArray(mw * mh) { ego[cell(it)] }, FloatArray(mw * mh) { seg[c.segCrack * plane + cell(it)] }, rect),
+            damageModel = external?.model,
         )
     }
 

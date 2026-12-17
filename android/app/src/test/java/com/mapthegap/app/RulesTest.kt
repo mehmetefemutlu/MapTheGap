@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.math.abs
 
 /** 0.2 ile gelen, Python karşılığı olmayan uygulama kuralları. */
@@ -49,10 +50,60 @@ class RulesTest {
         assertEquals("hızlı telefonda 400 ms uzak sayılır", listOf(false, false), run(60f, 0, 400))
     }
 
+    @Test fun crackDrawingRules() {
+        val c = Contract(File("src/roadnet/assets/inference_config.json").readText())
+        val w = 160
+        val h = 96
+        val seg = FloatArray(6 * w * h)
+        fun set(cls: Int, x: Int, y: Int, v: Float) { seg[cls * w * h + y * w + x] = v }
+        for (y in 40 until 60) for (x in 0 until 40) set(c.segEgo, x, y, .9f)
+        set(c.segCrack, 10, 55, .9f)
+        for (y in listOf(47, 48)) for ((k, v) in listOf(.44f, .46f, .54f, .56f).withIndex()) { // 48: alt yarının ilk satırı
+            set(c.segCrack, 20 + k, y, v)  // şeritte
+            set(c.segCrack, 120 + k, y, v) // şerit dışında
+        }
+        val r = PostProcessor(c).build(emptyList(), emptyList(), seg, w, h, .9f, FloatArray(3), Letterbox(640, 384, 640, 384))
+        fun drawn(x0: Int, y: Int, kind: FrameResult.Crack) = List(4) { r.crackAt(y * r.masks.w + x0 + it) }
+            .also { l -> assertTrue(l.all { it == kind || it == FrameResult.Crack.NONE }) }.map { it == kind }
+        val from45 = listOf(false, true, true, true)
+        for (y in listOf(47, 48)) assertEquals(from45, drawn(20, y, FrameResult.Crack.IN_LANE))
+        assertEquals("üst yarı", List(4) { false }, drawn(120, 47, FrameResult.Crack.OUTSIDE))
+        assertEquals("alt yarı", listOf(false, false, false, true), drawn(120, 48, FrameResult.Crack.OUTSIDE))
+        r.still = true
+        for (y in listOf(47, 48)) {
+            assertEquals(from45, drawn(20, y, FrameResult.Crack.IN_LANE))
+            assertEquals("fotoğraf", from45, drawn(120, y, FrameResult.Crack.OUTSIDE))
+        }
+        assertEquals("ölçüm kontrat eşiğinde kalır", 5f / 800, r.egoCrackRatio!!, 1e-7f)
+    }
+
+    @Test fun externalDamagesReplaceOwnAndUseLaneRule() {
+        val c = Contract(File("src/roadnet/assets/inference_config.json").readText())
+        val w = 160
+        val h = 96
+        val seg = FloatArray(6 * w * h)
+        for (y in 40 until 80) for (x in 0 until 80) seg[c.segEgo * w * h + y * w + x] = .9f // sol yarı kendi şeridi
+        fun box(x: Float) = Candidate(floatArrayOf(x, 200f, x + 40, 240f), .6f, 0)
+        fun build(e: ExternalDamages?) = PostProcessor(c).build(listOf(box(100f)), emptyList(), seg, w, h, .9f, FloatArray(3), Letterbox(1280, 768, 640, 384), e)
+        assertEquals(listOf(c.detClasses[0] to true), build(null).damages.map { it.cls to it.inEgoLane })
+        val r = build(ExternalDamages("m", listOf("manhole"), listOf(box(100f), box(500f))))
+        assertEquals(listOf("manhole" to true, "manhole" to false), r.damages.map { it.cls to it.inEgoLane })
+        assertEquals("kaynak pikseli", 200f, r.damages[0].box[0], 1e-3f)
+        assertEquals("m", r.damageModel)
+    }
+
     @Test fun boxesAreStrongInPhotosAndWhenLaneIsLost() {
         assertFalse(frame(.9f, egoCells = 2).allBoxesStrong)
         assertTrue(frame(.9f, egoCells = 1).allBoxesStrong)
         assertTrue(frame(.9f).apply { still = true }.allBoxesStrong)
+    }
+
+    @Test fun savedXnnpackChoiceStillFallsBackToCpu() { // masaüstü kitaplığında XNNPACK yok
+        fun asset(name: String) = File("src/roadnet/assets", name).readBytes()
+        fun open(known: Boolean?) = RoadNetEngine(asset("inference_config.json").decodeToString(), asset("best.onnx"), asset("best_sign.onnx"), known).use { it.backend to it.xnnpackVerdict }
+        assertTrue(open(null).let { (b, v) -> b.startsWith("CPU (") && v == false })
+        assertTrue(open(true).let { (b, v) -> b.startsWith("CPU (") && v == null })
+        assertEquals("CPU" to null, open(false))
     }
 
     @Test fun cameraBytesBecomeArgb() {
