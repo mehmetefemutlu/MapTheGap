@@ -5,22 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MapTheGap</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='5' fill='%23EBEDEF' stroke='%23171B20' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='7' fill='%23171B20'/%3E%3Ccircle cx='14' cy='14' r='5' fill='%23F9CC21'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/leaflet/leaflet.css">
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
 <header>
   <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="4.8" fill="none" stroke="#171B20" stroke-width="2"/><circle cx="14" cy="14" r="7" fill="#171B20"/><circle cx="14" cy="14" r="5" fill="#F9CC21"/></svg>
   <h1>MapTheGap</h1>
-  <nav role="tablist" aria-label="Kaynak">
+  <div id="engines" class="seg" role="radiogroup" aria-label="Motor">
+    <button role="radio" aria-checked="false" data-engine="fusion" title="Hasar kutuları YOLO11m'den; şerit, levha, çatlak maskesi ve yol kalitesi çok görevli modelden">Birleşik</button>
+    <button role="radio" aria-checked="false" data-engine="yolo" title="Yalnız Model2_ExpC YOLO11m; yol kalitesi kutulardan hesaplanır">Yalnız YOLO</button>
+    <button role="radio" aria-checked="false" data-engine="sunucu" title="Görüntü backend/ sunucusunun /predict ucuna gider (aynı Model2_ExpC, sunucuda GPU ile)">Sunucu</button>
+  </div>
+  <nav id="sources" role="tablist" aria-label="Kaynak">
     <button role="tab" data-mode="foto">Fotoğraf</button>
     <button role="tab" data-mode="video">Video</button>
     <button role="tab" data-mode="kamera">Kamera</button>
+    <button role="tab" data-mode="harita">Harita</button>
   </nav>
   <button id="full" class="btn outline">Tam ekran</button>
 </header>
 <main>
   <section id="stage" aria-label="Görüntü">
     <canvas id="view"></canvas>
+    <div id="map" hidden></div>
+    <button id="locate" class="btn primary" hidden disabled>Konumuma git</button>
     <div id="empty">
       <h2 id="emptyTitle"></h2>
       <p id="emptyText"></p>
@@ -31,20 +40,38 @@
     <div id="drop">Bırak, analiz edilsin</div>
   </section>
   <aside>
-    <div class="hud">
+    <div class="hud" id="gpsPanel" hidden>
+      <div class="top">
+        <div class="grow"><span class="eyebrow">CANLI KONUM</span><strong id="gpsState">Konum aranıyor…</strong></div>
+      </div>
+      <dl class="gps">
+        <div><dt>Enlem</dt><dd id="gLat">–</dd></div>
+        <div><dt>Boylam</dt><dd id="gLon">–</dd></div>
+        <div><dt>Hız</dt><dd id="gSpeed">–</dd></div>
+        <div><dt>GPS doğruluğu</dt><dd id="gAcc">–</dd></div>
+      </dl>
+      <p id="gpsError" class="hint"></p>
+    </div>
+    <div class="card" id="historyCard" hidden>
+      <h3>OTURUM GEÇMİŞİ <span id="nHistory"></span></h3><ul id="history"></ul>
+      <p class="muted-note">Yalnız bu oturumda tutulur; sayfa kapanınca silinir. Konumlu kayıtlar haritada işaretlidir.</p>
+      <button id="clearHistory" class="btn outline" disabled>Geçmişi temizle</button>
+    </div>
+    <div class="hud" id="resultHud">
       <div class="top">
         <output id="score">–</output>
         <div class="grow"><span class="eyebrow">YOL KALİTESİ</span><strong id="level">Görüntü bekleniyor</strong></div>
         <div class="right"><strong id="ms">– ms</strong><span id="fps"></span></div>
       </div>
       <div class="bar"><i id="bar"></i></div>
-      <div class="flags"><span id="fCrack">Çatlak</span><span id="fGravel">Çakıl/Bozuk Zemin</span><span id="fSevere">Ağır Hasar</span></div>
+      <div class="flags" id="flags"><span id="fCrack">Çatlak</span><span id="fGravel">Çakıl/Bozuk Zemin</span><span id="fSevere">Ağır Hasar</span></div>
+      <p id="yoloNote" class="hint" hidden>Yalnız YOLO11m: kalite kutulardan hesaplanır, birleşik puanla karşılaştırılamaz. Şerit ve levha yok.</p>
     </div>
     <div class="card" id="lists">
       <h3>HASARLAR <span id="nDamage"></span></h3><ul id="damages"></ul>
-      <h3>LEVHALAR <span id="nSign"></span></h3><ul id="signs"></ul>
+      <div id="signBlock"><h3>LEVHALAR <span id="nSign"></span></h3><ul id="signs"></ul></div>
     </div>
-    <div class="legend"><span><i class="lane"></i>Kendi şeridin</span><span><i class="in"></i>Şeritteki çatlak</span><span><i class="out"></i>Şerit dışı çatlak</span></div>
+    <div class="legend" id="legend"><span><i class="lane"></i>Kendi şeridin</span><span><i class="in"></i>Şeritteki çatlak</span><span><i class="out"></i>Şerit dışı çatlak</span></div>
   </aside>
   <footer id="bottom">
     <div id="player">
@@ -60,6 +87,7 @@
 </main>
 <input id="file" type="file" hidden>
 <video id="video" muted playsinline hidden></video>
+<script src="/leaflet/leaflet.js"></script>
 <script src="/uygulama.js"></script>
 </body>
 </html>

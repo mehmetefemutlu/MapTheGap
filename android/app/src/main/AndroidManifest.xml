@@ -7,10 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- İnternet izni bilerek yok: görüntü ve konum telefondan çıkamaz -->
-    <!-- Bağımlılıklar kendi bildirimlerinden izin ekleyebiliyor (onnxruntime 1.32.0 internet izni ve telemetri ekliyordu): burada kesin olarak çıkarılır. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- İnternet yalnız Harita sekmesindeki OpenStreetMap karoları için: görüntü ve konum telefondan gönderilmez -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

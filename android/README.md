@@ -1,6 +1,6 @@
-# MapTheGap Android (offline)
+# MapTheGap Android
 
-Native Android client that runs the team's models entirely on the phone. It has no internet permission, so images and location never leave the device, except when the user shares a ride log. It is separate from the Expo client in `mobile/` and does not use `backend/`. The interface is in Turkish.
+Native Android client that runs the team's models entirely on the phone. It does not use `backend/`. The internet permission is there only to download OpenStreetMap tiles for the Map tab: images and location never leave the device, except when the user shares a ride log. The interface is in Turkish.
 
 ## Variants
 
@@ -20,6 +20,7 @@ In `fusion` both models see the same frame. The multi-task model's own damage bo
 - **Camera:** live boxes, class counts, vertical impact (accelerometer), speed and location. "Kayıt Başlat" writes a JSONL ride log, not a video.
 - **Video:** runs the model on a recorded drive.
 - **Photo:** single image, with the result saved as PNG.
+- **Map (Harita):** OpenStreetMap ([osmdroid](https://github.com/osmdroid/osmdroid)) with your position, an accuracy ring, a "Konumuma git" button, and latitude, longitude, speed and accuracy. Below it is the session history: every photo result, and camera frames that show damage and have a GPS fix (at most one every 3 s). Results with a location appear as markers colored by road quality; tapping a history row moves the map to it. The history is kept only while the app is open (up to 200 entries).
 
 ## Build
 
@@ -59,4 +60,4 @@ It was also trained on RDD2022, RTK (CC BY 4.0), CrackSeg9k and two Turkish traf
 - Under 1 FPS on a realme 12 Lite. Live camera mode can miss hazards at driving speed.
 - In `yolo`, the road quality score is **not** a model output (`YoloEngine.quality`). The two variants' scores are not comparable.
 - Cracks found by YOLO do not lower the `fusion` score directly. It already reflects cracks through the multi-task model.
-- YOLO11 is AGPL-3.0. This repository has no license yet; settle that before distributing the app.
+- YOLO11 is AGPL-3.0. This repository has no license yet; settle that before distributing the app. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

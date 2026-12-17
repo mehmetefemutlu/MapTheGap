@@ -43,3 +43,7 @@ MapTheGap is in the design and prototyping stage. The first milestone is a basel
 - Hikmet Şamil Karaş
 
 **Project supervisor** — Ayşegül Dündar Boral
+
+## Licenses
+
+Third-party software, models and data are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The YOLO models are AGPL-3.0 and the multi-task model is for non-commercial use only.
