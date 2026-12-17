@@ -1,6 +1,13 @@
 # MapTheGap desktop demo
 
-Browser interface for the combined (`fusion`, 0.4) engine. It runs both models on this computer with the same rules as the Android app. The interface is in Turkish.
+Browser interface for the two Android engines. It runs the models on this computer with the same rules as the Android app. The interface is in Turkish.
+
+The switch in the header picks the engine, like the Android `fusion` and `yolo` variants:
+
+- **Birleşik** (`fusion`, 0.4, default): damage boxes from YOLO11m; own lane, traffic signs, crack mask, flags and road quality from the multi-task model.
+- **Yalnız YOLO** (`yolo`, 0.3): only the `Model2_ExpC` YOLO11m. No lanes, signs, mask or flags. Road quality is computed from the boxes (`YoloEngine.quality`), so the two scores are not comparable.
+
+Switching re-analyses the current photo; in video and webcam mode the next frames use the new engine. `--motor yolo` sets the engine at start-up, and the API takes `motor=fusion|yolo` on `/api/analiz`.
 
 ```sh
 pip install numpy pillow onnxruntime     # Python 3.10+

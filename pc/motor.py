@@ -1,6 +1,8 @@
-"""MapTheGap 0.4 birleşik motorunun PC karşılığı (Android: RoadNetEngine.kt, PostProcessor.kt, YoloEngine.kt ile aynı kurallar).
+"""MapTheGap motorlarının PC karşılığı (Android: RoadNetEngine.kt, PostProcessor.kt, YoloEngine.kt ile aynı kurallar).
 
-Hasar kutuları YOLO11m'den; şerit, levha, çatlak maskesi, bayraklar ve yol kalitesi çok görevli modelden gelir.
+İki mod, Android'deki iki çeşide karşılık gelir:
+- fusion (0.4): hasar kutuları YOLO11m'den; şerit, levha, çatlak maskesi, bayraklar ve yol kalitesi çok görevli modelden.
+- yolo (0.3): yalnız YOLO11m (Model2_ExpC). Yol kalitesi modelin çıktısı değildir, kutulardan hesaplanır.
 """
 from __future__ import annotations
 
@@ -30,6 +32,10 @@ NAMES = {
     "sign_stop": "Dur", "sign_yield": "Yol ver", "sign_no_entry": "Girişi olmayan yol", "sign_no_turn": "Dönülmez",
     "sign_pedestrian": "Yaya geçidi", "sign_bump_info": "Kasis bilgisi", "sign_one_way": "Tek yön", "sign_other": "Diğer levha",
 }
+
+
+MODES = ("fusion", "yolo")
+YOLO_WEIGHT = {"pothole": 1.0, "crack": 0.5}  # YoloEngine.WEIGHT: kasis ve rögar hasar değildir
 
 
 def name_of(cls: str) -> str:
@@ -105,10 +111,13 @@ class Engine:
         with self.lock:
             self.filter = SignFilter()
 
-    def infer(self, im: Image.Image, still: bool, ts: float = 0.0) -> dict:
+    def infer(self, im: Image.Image, still: bool, ts: float = 0.0, mode: str = "fusion") -> dict:
+        if mode not in MODES:
+            raise ValueError(f"bilinmeyen mod: {mode}")
         with self.lock:
             t0 = time.perf_counter()
-            out = self._infer(im, still)
+            out = self._infer(im, still) if mode == "fusion" else self._infer_yolo(im)
+            out["mode"] = mode
             if still:
                 for s in out["signs"]:
                     s["stable"] = True
@@ -119,23 +128,54 @@ class Engine:
                 self.last_ms = out["ms"]
             return out
 
-    def _infer(self, im, still):
-        c, W, H = self.c, im.width, im.height
+    def _letterbox(self, im):
+        """İki modelin ortak girdisi [1,3,H,W] ve kutuları özgün görüntüye çeviren işlev."""
+        W, H = im.width, im.height
         scale = min(self.w / W, self.h / H)
         px, py = (self.w - W * scale) / 2, (self.h - H * scale) / 2
-        canvas = Image.new("RGB", (self.w, self.h), (c["input"]["pad_value"],) * 3)
+        canvas = Image.new("RGB", (self.w, self.h), (self.c["input"]["pad_value"],) * 3)
         canvas.paste(im.resize((round(W * scale), round(H * scale)), Image.BILINEAR), (round(px), round(py)))
         x = np.asarray(canvas, np.float32).transpose(2, 0, 1)[None] / 255
         source = lambda b: [round(float(np.clip((v - p) / scale, 0, m)), 1) for v, p, m in zip(b, (px, py, px, py), (W, H, W, H))]
+        return x, scale, px, py, source
 
-        # Hasarlar
+    def _detect(self, x):
+        """YOLO11m hasar kutuları (ağ pikselinde x0, y0, x1, y1), güvenleri ve sınıfları."""
         o = self.yolo.run(None, {self.yolo.get_inputs()[0].name: x})[0][0]
         k, p = o[4:].argmax(0), o[4:].max(0)
         i = np.nonzero(p > self.y["conf"])[0]
         xy, wh = o[:2, i].T, o[2:4, i].T / 2
         dmg = np.concatenate([xy - wh, xy + wh], 1)
         j = nms(dmg, p[i], k[i], self.y["nms_iou"], 300)
-        dmg, dmg_conf, dmg_cls = dmg[j], p[i][j], k[i][j]
+        return dmg[j], p[i][j], k[i][j]
+
+    def _infer_yolo(self, im):
+        """Android yolo (0.3) çeşidi: şerit, levha, maske ve bayrak yok; bütün kutular kendi şeridinde sayılmaz."""
+        W, H = im.width, im.height
+        x, _, _, _, source = self._letterbox(im)
+        damages = []
+        for b, q, m in zip(*self._detect(x)):
+            cls = self.y["classes"][m]
+            damages.append({"cls": cls, "name": name_of(cls), "conf": float(q), "box": source(b), "ego": False})
+        q = self._yolo_quality(damages, W, H)
+        return {
+            "w": W, "h": H, "damages": damages, "signs": [], "quality": q, "score": max(0, min(100, math.floor(q * 100 + .5))),
+            "flags": {}, "flag_probs": {}, "crack_ratio": None, "strong": True,
+            "mask": {"w": 1, "h": 1, "data": base64.b64encode(b"\0").decode(), "rect": [0.0, 0.0, float(W), float(H)]},
+        }
+
+    @staticmethod
+    def _yolo_quality(damages, W, H) -> float:
+        """YoloEngine.quality: exp(-toplam ağırlık * (0.15 + 3 * görüntüdeki alan payı)); hasar yoksa 1."""
+        area = lambda b: max(b[2] - b[0], 0) * max(b[3] - b[1], 0) / (W * H)
+        return math.exp(-sum(YOLO_WEIGHT.get(d["cls"], 0) * (.15 + 3 * area(d["box"])) for d in damages))
+
+    def _infer(self, im, still):
+        c, W, H = self.c, im.width, im.height
+        x, scale, px, py, source = self._letterbox(im)
+
+        # Hasarlar
+        dmg, dmg_conf, dmg_cls = self._detect(x)
 
         # Şerit, levha, maske, bayrak, kalite
         boxes, scores, seg, quality, flags, feat = self.main.run(c["models"]["main_outputs"], {"image": x})
