@@ -11,9 +11,16 @@ import kotlin.math.abs
 /**
  * Model ve kurallar. Tek örnek bütün modlarda paylaşılır; çağrılar sıraya girer.
  * xnnpack: null = CPU ile karşılaştırıp karar ver, true = daha önce doğrulandı, false = CPU.
+ * damageModel: verilirse hasar kutuları ondan gelir; şerit, levha, çatlak maskesi, bayrak ve yol kalitesi bu modelde kalır.
+ * Bu nesneyle birlikte kapanır.
  */
-class RoadNetEngine(config: String, mainModel: ByteArray, signModel: ByteArray, xnnpack: Boolean? = null) : RoadEngine {
+class RoadNetEngine(config: String, mainModel: ByteArray, signModel: ByteArray, xnnpack: Boolean? = null, private val damageModel: YoloEngine? = null) : RoadEngine {
     val contract = Contract(config)
+
+    init {
+        damageModel?.config?.run { require(netW == contract.netW && netH == contract.netH && padValue == contract.padValue) { "iki modelin girdisi farklı" } } // girdi ortak
+    }
+
     private val env = OrtEnvironment.getEnvironment()
 
     private val mainSession = VerifiedSession(env, mainModel, contract.threads, contract.netW, contract.netH, xnnpack) { k, a, b -> sameOutput(a, b, if (k == "boxes") 1e-2f else 1e-4f) }
@@ -49,13 +56,14 @@ class RoadNetEngine(config: String, mainModel: ByteArray, signModel: ByteArray, 
         val t0 = System.nanoTime()
         val lb = Letterbox(w, h, contract.netW, contract.netH)
         pre.toTensor(pre.letterbox(argb, w, h, lb), input)
+        val external = damageModel?.run { ExternalDamages(config.name, config.classes, detect(input)) }
         val result = OnnxTensor.createTensor(env, input.rewind() as FloatBuffer, longArrayOf(1, 3, contract.netH.toLong(), contract.netW.toLong())).use { x ->
             main.run(mapOf("image" to x)).use { out ->
                 val selected = post.select(out.floats("boxes"), out.floats("scores"))
                 val boxes = selected.filter(post::isSign)
                 val shape = out.tensor("seg").info.shape
                 post.build(selected, if (boxes.isEmpty()) emptyList() else classify(out.tensor("sign_feat"), boxes), out.floats("seg"),
-                    shape[3].toInt(), shape[2].toInt(), out.floats("quality")[0], out.floats("flags"), lb)
+                    shape[3].toInt(), shape[2].toInt(), out.floats("quality")[0], out.floats("flags"), lb, external)
             }
         }
         if (useTemporalFilter) filter.apply(tsMs, result.signs, lastLatencyMs) else result.signs.forEach { it.stable = true }
@@ -79,6 +87,7 @@ class RoadNetEngine(config: String, mainModel: ByteArray, signModel: ByteArray, 
     override fun close() {
         main.close()
         sign.close()
+        damageModel?.close()
     }
 
     companion object {

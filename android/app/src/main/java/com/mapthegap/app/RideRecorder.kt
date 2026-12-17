@@ -86,6 +86,7 @@ private fun FloatArray.toJson() = JSONArray().also { a -> forEach { v -> a.put(M
 fun FrameResult.toJson(): JSONObject = JSONObject()
     .put("lat_ms", num(latencyMs))
     .apply { detector?.let { put("model", it) } } // bu durumda quality_score kutulardan hesaplanmıştır
+    .apply { damageModel?.let { put("damage_model", it) } } // yalnız "boxes" bu modelden gelir
     .put("img_wh", JSONArray().put(width).put(height))
     .put("boxes", JSONArray().also { a -> damages.forEach { d -> a.put(JSONObject().put("cls", d.cls).put("conf", num(d.conf)).put("xyxy", d.box.toJson()).put("in_ego_lane", d.inEgoLane)) } })
     .put("signs", JSONArray().also { a ->

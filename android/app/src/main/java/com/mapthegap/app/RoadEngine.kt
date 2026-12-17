@@ -27,15 +27,21 @@ interface RoadEngine : AutoCloseable {
             fun read(name: String) = context.assets.open(name).use { it.readBytes() }
             val prefs = context.getSharedPreferences("motor", Context.MODE_PRIVATE)
             val key = "${BuildConfig.VERSION_NAME}|${Build.FINGERPRINT}"
-            val known = if (prefs.getString("anahtar", null) == key) prefs.getBoolean("xnnpack", false) else null
-            fun keep(verdict: Boolean?) = verdict?.let { prefs.edit().putString("anahtar", key).putBoolean("xnnpack", it).apply() }
-            val note = if (known == null) ", bu açılışta karşılaştırıldı" else ", kayıtlı karar"
-            if (BuildConfig.FLAVOR == "yolo") {
+            val fresh = prefs.getString("anahtar", null) != key
+            fun known(name: String) = if (!fresh && prefs.contains(name)) prefs.getBoolean(name, false) else null
+            fun keep(name: String, verdict: Boolean?) = verdict?.let { prefs.edit().putString("anahtar", key).putBoolean(name, it).apply() }
+            val note = if (fresh) ", bu açılışta karşılaştırıldı" else ", kayıtlı karar"
+            fun yolo(): YoloEngine {
                 val config = YoloConfig(read("yolo_config.json").decodeToString())
-                return YoloEngine(config, read(config.file), known).also { keep(it.xnnpackVerdict); it.backend += note }
+                return YoloEngine(config, read(config.file), known("xnnpack_yolo")).also { keep("xnnpack_yolo", it.xnnpackVerdict) }
             }
-            return RoadNetEngine(read("inference_config.json").decodeToString(), read("best.onnx"), read("best_sign.onnx"), known)
-                .also { keep(it.xnnpackVerdict); it.backend += note }
+            if (BuildConfig.FLAVOR == "yolo") return yolo().also { it.backend += note }
+            val damage = if (BuildConfig.FLAVOR == "fusion") yolo() else null
+            return RoadNetEngine(read("inference_config.json").decodeToString(), read("best.onnx"), read("best_sign.onnx"), known("xnnpack"), damage).also {
+                keep("xnnpack", it.xnnpackVerdict)
+                if (damage != null) it.backend += " + ${damage.config.name} ${damage.backend}"
+                it.backend += note
+            }
         }
     }
 }
