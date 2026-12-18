@@ -147,8 +147,8 @@ export const projectDocuments = [
     date: 'November 2026',
     dateTime: '2026-11',
     summary: 'Defines the project outputs, system architecture, design requirements, constraints, and evaluation considerations.',
-    format: 'DOCX',
-    href: '/documents/mapthegap-project-specification-november-2026.docx',
+    format: 'PDF',
+    href: '/documents/mapthegap-project-specification-november-2026.pdf',
   },
   {
     group: 'Project documents',
