@@ -32,6 +32,10 @@ Surface material and condition are recorded separately. A well-maintained gravel
 
 MapTheGap is in the design and prototyping stage. The first milestone is a baseline for visual hazard detection, followed by surface classification, segment-level condition assessment, and integration with the shared map and audio alerts. Prototype testing will inform how road segments are defined, how condition is reported, and whether inference runs on the phone, on a server, or across both.
 
+## Website
+
+The source of [mapthegap.vercel.app](https://mapthegap.vercel.app) is in [`website/`](website/).
+
 ## Team
 
 **Bilkent University · Department of Computer Engineering**
