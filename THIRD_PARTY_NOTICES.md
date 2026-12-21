@@ -37,6 +37,20 @@ These are built into the APK.
 | NumPy | BSD-3-Clause ([text](licenses/BSD-3_numpy.txt)) |
 | Pillow | MIT-CMU ([text](licenses/MIT-CMU_pillow.txt)) |
 
+## Website (`website/`)
+
+These are installed from npm when the site is built; their license texts come with the packages.
+
+| Component | License |
+|---|---|
+| Next.js, React, React DOM | MIT |
+| Tailwind CSS, tailwind-merge, tw-animate-css, clsx | MIT |
+| Base UI (`@base-ui/react`), shadcn | MIT |
+| class-variance-authority | Apache-2.0 ([text](licenses/Apache-2.0.txt)) |
+| lucide-react (icons) | ISC |
+| `@vercel/analytics` | MIT |
+| Archivo and JetBrains Mono fonts, loaded through `next/font/google` | SIL OFL 1.1 ([android/licenses/](android/licenses/)) |
+
 ## Backend (`backend/`)
 
 | Component | License |
