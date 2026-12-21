@@ -80,7 +80,7 @@ export function DocumentsArchive() {
               <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{String(projectMaterials.length).padStart(2, '0')} documents</p>
               <h2 id="project-materials-heading" className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Project materials</h2>
             </div>
-            <p className="max-w-sm text-sm text-muted-foreground">Specification, analysis, and review materials shaping the project scope.</p>
+            <p className="max-w-sm text-sm text-muted-foreground">Project forms, specification, analysis, and review materials shaping the project scope.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {projectMaterials.map((document, index) => (
