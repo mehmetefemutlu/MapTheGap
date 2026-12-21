@@ -4,6 +4,7 @@ export const project = {
 }
 
 export const navLinks = [
+  { href: '/summary', label: 'Summary' },
   { href: '/#goal', label: 'Our goal' },
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/#technology', label: 'Technology' },
@@ -108,6 +109,65 @@ export const heroAnalysis: {
     { box: [21.7, 220.9, 50.2, 232.7], confidence: 0.26, tag: 'right', compact: true },
   ],
 }
+
+export const summaryFacts = [
+  { label: 'Course', value: 'CS491/2 Senior Design Project, Bilkent University' },
+  { label: 'Team', value: 'T2611' },
+  { label: 'Supervisor', value: 'Ayşegül Dündar Boral' },
+  { label: 'Innovation expert', value: 'Cem Çimenbiçer' },
+]
+
+export const summaryAbstract =
+  'MapTheGap is a mobile application, under development, that detects road hazards and maps road-surface quality segment by segment. A phone on the windscreen captures road images, GPS, and optional motion data during ordinary journeys. The observations build a shared map of individual hazards and road-segment condition, and drivers who do not contribute camera data can still receive location-based audio warnings before they reach a recorded hazard.'
+
+export const summarySections: { title: string; paragraphs: string[]; points?: string[] }[] = [
+  {
+    title: 'Problem definition',
+    paragraphs: [
+      'The condition of a road surface can differ between adjoining stretches and changes over time with deterioration and repair work. A driver usually learns about a pothole, a bump, or a rough section only on reaching it.',
+      'Today this information is scattered and often late:',
+    ],
+    points: [
+      'Citizen reporting depends on someone noticing a problem, deciding to report it, and describing its location. In 2023, the Başkent 153 call center in Ankara received more than 3.1 million calls, with asphalt complaints among the prominent issues.',
+      'Navigation applications rely on manual reports. Of Waze, Google Maps, Apple Maps, and Yandex Maps, only Waze has a pothole-specific report type, and none was found to assess road quality automatically.',
+      'Automated solutions depend on sensor-equipped vehicles, such as robotaxis with lidar and radar, or focus on collecting road-asset information rather than warning drivers.',
+    ],
+  },
+  {
+    title: 'Proposed solution',
+    paragraphs: [
+      'MapTheGap uses the smartphone that drivers already have. It produces three separate outputs: individual hazards with an estimated location, the surface type of a road segment, and the overall condition of that segment. Surface type and condition are kept apart, because a well-maintained gravel road can be in better shape than an asphalt road full of potholes.',
+      'The system has two participation modes. In contribution mode, the app records road-facing frames with GPS and motion data, and the observations are analyzed, located, and added to the shared map. In warning-only mode, the camera stays off and the app uses GPS to play audio warnings near recorded hazards.',
+      'Warnings are produced on the phone and map updates on a server. At 50 km/h a car covers about 14 m per second, so only 1.5 to 2 seconds remain after a pothole comes into view; a round trip to a server would often arrive too late. Map updates have no such deadline and can use larger models on a GPU.',
+    ],
+  },
+  {
+    title: 'Who it is for',
+    paragraphs: [
+      'Drivers are the primary users: they contribute observations on their regular journeys or use the warnings without a camera. Road authorities such as the General Directorate of Highways (KGM) could use repeated observations to prioritize inspections; this is a hypothesis, as the project has no agreement with KGM.',
+    ],
+  },
+  {
+    title: 'Current status',
+    paragraphs: ['As of December 2026, the prototype works on a phone and a laptop:'],
+    points: [
+      'A native Android app in Kotlin that runs the models on the phone with no server, with live camera, video, photo, and map screens. One frame takes about 1.1 to 1.6 seconds on a mid-range phone.',
+      'A PC demo in the browser for presentations on a laptop.',
+      'A FastAPI backend that runs the YOLO11m detector on a GPU or CPU.',
+      'The YOLO11m detector finds potholes, cracks, speed bumps, and manhole covers. On a test split of 5,993 images it reached precision 0.735, recall 0.648, and mAP50 0.691. A second, multi-task model reads the lane, traffic signs, cracks, and an overall road-quality score.',
+    ],
+  },
+  {
+    title: 'Next steps',
+    paragraphs: ['The remaining work is planned for CS492 in spring 2027:'],
+    points: [
+      'January to March 2027: an end-to-end version in which a recorded drive is uploaded, processed on a GPU, and shown on the shared map.',
+      'Estimating each hazard’s physical location, matching observations to road segments, and computing segment quality scores.',
+      'Shared storage, location-based audio warnings, and faster processing on the phone.',
+      'April and May 2027: field tests on real roads, including a test set collected in Türkiye.',
+    ],
+  },
+]
 
 export const projectDocuments = [
   {
