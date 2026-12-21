@@ -37,7 +37,7 @@ export function Navbar() {
           {project.name}
         </a>
 
-        <ul className="hidden items-center gap-8 md:flex">
+        <ul className="hidden items-center gap-6 lg:flex xl:gap-8">
           {navLinks.map((link) => (
             <li key={link.href}>
               <a
@@ -55,7 +55,7 @@ export function Navbar() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="mobile-menu"
-          className="flex size-10 items-center justify-center rounded-md md:hidden"
+          className="flex size-10 items-center justify-center rounded-md lg:hidden"
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
           <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
@@ -65,7 +65,7 @@ export function Navbar() {
       <div
         id="mobile-menu"
         className={cn(
-          'grid overflow-hidden transition-[grid-template-rows] duration-300 md:hidden',
+          'grid overflow-hidden transition-[grid-template-rows] duration-300 lg:hidden',
           open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
         )}
       >
