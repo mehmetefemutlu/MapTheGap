@@ -109,7 +109,21 @@ export const heroAnalysis: {
   ],
 }
 
-export const projectDocuments = [
+export type DocumentGroup = 'Meeting minutes' | 'Project documents' | 'Presentations'
+
+export type ProjectDocument = {
+  group: DocumentGroup
+  category: string
+  title: string
+  date: string
+  dateTime: string
+  summary: string
+  format: 'PDF'
+  href: string
+  translation?: { language: string; href: string }
+}
+
+export const projectDocuments: ProjectDocument[] = [
   {
     group: 'Meeting minutes',
     category: 'Meeting Minutes Report 01',
@@ -129,6 +143,26 @@ export const projectDocuments = [
     summary: 'Progress review covering the draft specification, feasible prototype scope, and next steps for stakeholder outreach.',
     format: 'PDF',
     href: '/documents/mapthegap-meeting-minutes-02-november-18-2026.pdf',
+  },
+  {
+    group: 'Meeting minutes',
+    category: 'Meeting Minutes Report 03',
+    title: 'T2611 Meeting Minutes Report 03 — Android Prototype, New Models, Final Report, and Demonstration Feedback',
+    date: 'December 18, 2026',
+    dateTime: '2026-12-18',
+    summary: 'Review of the native Android prototype, the combined detection models, and the finalized Analysis and Requirements Report, with instructor feedback for the final demonstration.',
+    format: 'PDF',
+    href: '/documents/mapthegap-meeting-minutes-03-december-18-2026.pdf',
+  },
+  {
+    group: 'Project documents',
+    category: 'Project Information Form',
+    title: 'CS491 Project Information Form — MapTheGap',
+    date: 'October 13, 2026',
+    dateTime: '2026-10-13',
+    summary: 'Registers the project with its one-paragraph description, supervisor, innovation expert, project web page, and team members.',
+    format: 'PDF',
+    href: '/documents/mapthegap-project-information-form-october-13-2026.pdf',
   },
   {
     group: 'Project documents',
@@ -159,6 +193,60 @@ export const projectDocuments = [
     summary: 'Presents the hybrid architecture, prototype status, model training and test results, requirements, system models, risks, and project plan.',
     format: 'PDF',
     href: '/documents/mapthegap-analysis-requirements-report-december-2026.pdf',
+  },
+  {
+    group: 'Presentations',
+    category: 'Progress Meeting 1',
+    title: 'MapTheGap — Project Introduction and Progress',
+    date: 'October 12, 2026',
+    dateTime: '2026-10-12',
+    summary: 'First instructor meeting: the road-hazard problem, the two user modes, the capture-to-warning pipeline, and how shared observations keep the map current.',
+    format: 'PDF',
+    href: '/documents/mapthegap-progress-meeting-1-october-12-2026-en.pdf',
+    translation: { language: 'Turkish', href: '/documents/mapthegap-progress-meeting-1-october-12-2026-tr.pdf' },
+  },
+  {
+    group: 'Presentations',
+    category: 'Project Pitch',
+    title: 'MapTheGap — AI-Powered Pothole Detection',
+    date: 'October 2026',
+    dateTime: '2026-10',
+    summary: 'Project pitch for the innovation expert meeting, presenting the problem, the proposed crowdsourced solution, and the system pipeline.',
+    format: 'PDF',
+    href: '/documents/mapthegap-project-pitch-october-2026-en.pdf',
+    translation: { language: 'Turkish', href: '/documents/mapthegap-project-pitch-october-2026-tr.pdf' },
+  },
+  {
+    group: 'Presentations',
+    category: 'Progress Meeting 2',
+    title: 'MapTheGap — Progress Meeting 2',
+    date: 'November 18, 2026',
+    dateTime: '2026-11-18',
+    summary: 'Work since the first meeting: the innovation assessment, the draft Project Specification, the prototype scope, and outreach to KGM.',
+    format: 'PDF',
+    href: '/documents/mapthegap-progress-meeting-2-november-18-2026-en.pdf',
+    translation: { language: 'Turkish', href: '/documents/mapthegap-progress-meeting-2-november-18-2026-tr.pdf' },
+  },
+  {
+    group: 'Presentations',
+    category: 'Progress Meeting 3',
+    title: 'MapTheGap — Road Damage Detection and Geolocation Prototype',
+    date: 'December 18, 2026',
+    dateTime: '2026-12-18',
+    summary: 'The Android prototype, the two model approaches, evaluation results, the Analysis and Requirements Report, and the next steps.',
+    format: 'PDF',
+    href: '/documents/mapthegap-progress-meeting-3-december-18-2026-en.pdf',
+    translation: { language: 'Turkish', href: '/documents/mapthegap-progress-meeting-3-december-18-2026-tr.pdf' },
+  },
+  {
+    group: 'Presentations',
+    category: 'Demo',
+    title: 'MapTheGap — Final Demo Presentation',
+    date: 'December 2026',
+    dateTime: '2026-12',
+    summary: 'The demonstration deck: the four road hazards and quality score, YOLO and fusion modes, the Android and PC demos, and the road to a shared map.',
+    format: 'PDF',
+    href: '/documents/mapthegap-demo-presentation-december-2026.pdf',
   },
 ]
 

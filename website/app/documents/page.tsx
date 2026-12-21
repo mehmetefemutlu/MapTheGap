@@ -5,7 +5,7 @@ import { Navbar } from '@/components/site/navbar'
 
 export const metadata: Metadata = {
   title: 'Project Documents | MapTheGap',
-  description: 'Browse MapTheGap meeting minutes, project specification, analysis and requirements report, and innovation assessment documents.',
+  description: 'Browse MapTheGap meeting minutes, project information form, specification, analysis and requirements report, innovation assessment, and presentations.',
 }
 
 export default function DocumentsPage() {

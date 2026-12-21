@@ -1,12 +1,31 @@
 import { Download, ExternalLink, FileText } from 'lucide-react'
-import { projectDocuments } from '@/lib/site-data'
+import { projectDocuments, type DocumentGroup, type ProjectDocument } from '@/lib/site-data'
 import { Reveal } from './reveal'
 import { SectionHeading } from './section-heading'
 
-const meetingMinutes = projectDocuments.filter((document) => document.group === 'Meeting minutes')
-const projectMaterials = projectDocuments.filter((document) => document.group === 'Project documents')
-
-type ProjectDocument = (typeof projectDocuments)[number]
+const archiveSections: { group: DocumentGroup; title: string; id: string; unit: string; note: string }[] = [
+  {
+    group: 'Meeting minutes',
+    title: 'Meeting minutes',
+    id: 'meeting-minutes-heading',
+    unit: 'records',
+    note: 'Full meeting names and dates are listed for quick reference.',
+  },
+  {
+    group: 'Project documents',
+    title: 'Project materials',
+    id: 'project-materials-heading',
+    unit: 'documents',
+    note: 'Forms, specification, analysis, and review materials shaping the project scope.',
+  },
+  {
+    group: 'Presentations',
+    title: 'Presentations',
+    id: 'presentations-heading',
+    unit: 'presentations',
+    note: 'Slides from the pitch, progress meetings, and demo. Most are also available in Turkish.',
+  },
+]
 
 function DocumentCard({ document, index }: { document: ProjectDocument; index: number }) {
   const isPdf = document.format === 'PDF'
@@ -18,7 +37,10 @@ function DocumentCard({ document, index }: { document: ProjectDocument; index: n
           <FileText className="size-3.5" aria-hidden="true" />
           {document.category}
         </span>
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{document.format}</span>
+        <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+          {document.format}
+          {document.translation ? ' · EN / TR' : ''}
+        </span>
       </div>
       <time dateTime={document.dateTime} className="mt-5 font-mono text-xs text-muted-foreground">
         {document.date}
@@ -43,6 +65,17 @@ function DocumentCard({ document, index }: { document: ProjectDocument; index: n
         >
           Download {document.format} <Download className="size-3.5" aria-hidden="true" />
         </a>
+        {document.translation ? (
+          <a
+            href={document.translation.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            lang="tr"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-foreground/30 px-4 text-sm font-semibold transition-colors hover:bg-primary"
+          >
+            {document.translation.language} version <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        ) : null}
       </div>
     </Reveal>
   )
@@ -56,38 +89,33 @@ export function DocumentsArchive() {
           as="h1"
           eyebrow="MapTheGap archive"
           title="Project documents"
-          description="Meeting records, project requirements, and supporting materials in one place. As the project grows, this archive can expand without crowding the homepage."
+          description="Meeting records, project reports, presentations, and supporting materials in one place. As the project grows, this archive can expand without crowding the homepage."
         />
 
-        <section aria-labelledby="meeting-minutes-heading" className="flex flex-col gap-7">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{String(meetingMinutes.length).padStart(2, '0')} records</p>
-              <h2 id="meeting-minutes-heading" className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Meeting minutes</h2>
-            </div>
-            <p className="max-w-sm text-sm text-muted-foreground">Full meeting names and dates are listed for quick reference.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {meetingMinutes.map((document, index) => (
-              <DocumentCard key={document.href} document={document} index={index} />
-            ))}
-          </div>
-        </section>
+        {archiveSections.map((section) => {
+          const documents = projectDocuments.filter((document) => document.group === section.group)
 
-        <section aria-labelledby="project-materials-heading" className="flex flex-col gap-7">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{String(projectMaterials.length).padStart(2, '0')} documents</p>
-              <h2 id="project-materials-heading" className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Project materials</h2>
-            </div>
-            <p className="max-w-sm text-sm text-muted-foreground">Specification, analysis, and review materials shaping the project scope.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {projectMaterials.map((document, index) => (
-              <DocumentCard key={document.href} document={document} index={index} />
-            ))}
-          </div>
-        </section>
+          return (
+            <section key={section.group} aria-labelledby={section.id} className="flex flex-col gap-7">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    {String(documents.length).padStart(2, '0')} {section.unit}
+                  </p>
+                  <h2 id={section.id} className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">
+                    {section.title}
+                  </h2>
+                </div>
+                <p className="max-w-sm text-sm text-muted-foreground">{section.note}</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {documents.map((document, index) => (
+                  <DocumentCard key={document.href} document={document} index={index} />
+                ))}
+              </div>
+            </section>
+          )
+        })}
       </div>
     </section>
   )
