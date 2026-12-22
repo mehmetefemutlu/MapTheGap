@@ -1,0 +1,113 @@
+{
+  "merged_test": {
+    "mAP50": 0.6905,
+    "mAP50-95": 0.4291,
+    "precision": 0.7347,
+    "recall": 0.648,
+    "AP50_per_class": {
+      "pothole": 0.675,
+      "crack": 0.578,
+      "speed_bump": 0.743,
+      "manhole": 0.7661
+    },
+    "speed_ms": 9.75
+  },
+  "source:nrdd2024": {
+    "mAP50": 0.5938,
+    "mAP50-95": 0.3285,
+    "precision": 0.6638,
+    "recall": 0.5865,
+    "AP50_per_class": {
+      "pothole": 0.4096,
+      "crack": 0.4449,
+      "manhole": 0.9267
+    },
+    "speed_ms": 10.72
+  },
+  "source:pothole_ivcnz": {
+    "mAP50": 0.4854,
+    "mAP50-95": 0.2051,
+    "precision": 0.7298,
+    "recall": 0.4286,
+    "AP50_per_class": {
+      "pothole": 0.4854
+    },
+    "speed_ms": 7.85
+  },
+  "source:pothole_stulpe": {
+    "mAP50": 0.8211,
+    "mAP50-95": 0.5435,
+    "precision": 0.8048,
+    "recall": 0.769,
+    "AP50_per_class": {
+      "pothole": 0.8211
+    },
+    "speed_ms": 10.71
+  },
+  "source:potholes_water_dry": {
+    "mAP50": 0.8749,
+    "mAP50-95": 0.6561,
+    "precision": 0.8756,
+    "recall": 0.8622,
+    "AP50_per_class": {
+      "pothole": 0.8749
+    },
+    "speed_ms": 8.67
+  },
+  "source:rdd2022": {
+    "mAP50": 0.5805,
+    "mAP50-95": 0.287,
+    "precision": 0.6465,
+    "recall": 0.5339,
+    "AP50_per_class": {
+      "pothole": 0.5477,
+      "crack": 0.6133
+    },
+    "speed_ms": 9.3
+  },
+  "source:road_anomalies": {
+    "mAP50": 0.6856,
+    "mAP50-95": 0.4594,
+    "precision": 0.7854,
+    "recall": 0.6149,
+    "AP50_per_class": {
+      "pothole": 0.5698,
+      "speed_bump": 0.703,
+      "manhole": 0.7839
+    },
+    "speed_ms": 10.7
+  },
+  "source:speedbumps_marked_unmarked": {
+    "mAP50": 0.9098,
+    "mAP50-95": 0.4473,
+    "precision": 0.8964,
+    "recall": 0.8924,
+    "AP50_per_class": {
+      "speed_bump": 0.9098
+    },
+    "speed_ms": 10.68
+  },
+  "source:taha_er_dcs": {
+    "mAP50": 0.8602,
+    "mAP50-95": 0.6029,
+    "precision": 0.888,
+    "recall": 0.8061,
+    "AP50_per_class": {
+      "pothole": 0.7789,
+      "speed_bump": 0.8664,
+      "manhole": 0.9354
+    },
+    "speed_ms": 10.7
+  },
+  "source:yol_hasar_tespit": {
+    "mAP50": 0.5688,
+    "mAP50-95": 0.2784,
+    "precision": 0.6343,
+    "recall": 0.5338,
+    "AP50_per_class": {
+      "pothole": 0.7033,
+      "crack": 0.4344
+    },
+    "speed_ms": 9.29
+  }
+}

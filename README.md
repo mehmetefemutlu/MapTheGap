@@ -30,7 +30,25 @@ Surface material and condition are recorded separately. A well-maintained gravel
 
 ## Development status
 
-MapTheGap is in the design and prototyping stage. The first milestone is a baseline for visual hazard detection, followed by surface classification, segment-level condition assessment, and integration with the shared map and audio alerts. Prototype testing will inform how road segments are defined, how condition is reported, and whether inference runs on the phone, on a server, or across both.
+The team has chosen a hybrid design: warnings and instant detection run on the phone, and map updates run on a GPU server. The current prototype has three parts:
+
+- A native Android app that runs the models on the phone with ONNX Runtime. It has camera, video, photo and map screens; the map screen is implemented but not yet tested on a device.
+- A desktop demo in the browser, with a choice of three engines: the combined model, YOLO11m only, or the backend server.
+- A FastAPI inference service that runs the YOLO11m detector (Model 2) on a GPU or CPU.
+
+Not built yet: uploading trips, the shared map database, segment-level condition, audio alerts and warning-only mode.
+
+## Repository
+
+| Folder | Contents |
+| --- | --- |
+| [`android/`](android/) | Native Android app (Kotlin): Kamera, Video, Fotoğraf and Harita tabs, in `yolo` and `fusion` variants |
+| [`pc/`](pc/) | Desktop browser demo with Birleşik, Yalnız YOLO and Sunucu engines, a GPS map and a session history |
+| [`backend/`](backend/) | FastAPI service: `/predict` runs `models/best.pt` (Model 2, YOLO11m), `/health` reports the device |
+| [`Model2_ExpC/`](Model2_ExpC/) | Training settings, metrics and test plots of Model 2 (Experiment C) |
+| [`website/`](website/) | Source of [mapthegap.vercel.app](https://mapthegap.vercel.app) (Next.js) |
+| [`CS491/`](CS491/) | Course deliverables: reports, presentations, meeting minutes and logbooks |
+| [`licenses/`](licenses/) | License texts of third-party components |
 
 ## Team
 
@@ -43,3 +61,7 @@ MapTheGap is in the design and prototyping stage. The first milestone is a basel
 - Hikmet Şamil Karaş
 
 **Project supervisor** — Ayşegül Dündar Boral
+
+## Licenses
+
+Third-party software, models and data are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The YOLO models are AGPL-3.0 and the multi-task model is for non-commercial use only.

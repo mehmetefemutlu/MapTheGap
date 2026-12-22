@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/surface_overlay" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/score" style="@style/Text.Score" android:layout_width="58dp" android:layout_height="40dp" android:gravity="center_vertical" android:layout_marginEnd="6dp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16sp" android:autoSizeMaxTextSize="30sp" android:text="–" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/Text.Eyebrow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/quality_label" />
+            <TextView android:id="@+id/level" style="@style/Text.Metric" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/loading" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+            <TextView android:id="@+id/latency" style="@style/Text.Metric" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="– ms" />
+            <TextView android:id="@+id/fps" style="@style/Text.Metric" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/overlay_muted" android:text="– FPS" />
+        </LinearLayout>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="8dp" android:layout_marginBottom="10dp" android:max="100" android:progressDrawable="@drawable/quality_bar" />
+    <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/flagCracks" style="@style/Badge" android:layout_weight="1" android:text="@string/flag_cracks" />
+        <TextView android:id="@+id/flagGravel" style="@style/Badge" android:layout_weight="1" android:text="@string/flag_gravel" />
+        <TextView android:id="@+id/flagSevere" style="@style/Badge" android:layout_weight="1" android:text="@string/flag_severe" />
+        <TextView android:id="@+id/flagExtra" style="@style/Badge" android:layout_weight="1" android:layout_marginEnd="0dp" android:text="@string/flag_extra" />
+    </LinearLayout>
+</LinearLayout>
