@@ -1,0 +1,12 @@
+{
+  "name": "yolo11m",
+  "source": "github.com/mehmetefemutlu/MapTheGap, Model2_ExpC/best.pt (Ultralytics YOLO11m, AGPL-3.0), commit 1e93e63",
+  "file": "yolo.onnx",
+  "width": 640,
+  "height": 384,
+  "pad_value": 114,
+  "classes": ["pothole", "crack", "speed_bump", "manhole"],
+  "conf": 0.25,
+  "nms_iou": 0.7,
+  "threads": 4
+}

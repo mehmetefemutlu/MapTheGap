@@ -1,0 +1,30 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/asphalt">
+    <androidx.camera.view.PreviewView android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <com.mapthegap.app.OverlayView android:id="@+id/overlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="10dp">
+        <include android:id="@+id/hud" layout="@layout/view_hud" android:layout_width="@dimen/hud_width" android:layout_height="wrap_content" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_margin="10dp" android:orientation="vertical">
+    <Button android:id="@+id/share" style="@style/Button.Outline" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_gravity="end" android:layout_marginBottom="8dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:textSize="13sp" android:text="@string/share_last" android:visibility="gone" />
+    <LinearLayout android:id="@+id/strip" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="10dp" android:gravity="center_vertical" android:background="@drawable/surface_overlay">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.3" android:layout_marginEnd="6dp" android:orientation="vertical">
+                <TextView style="@style/Text.Eyebrow.Strip" android:layout_width="match_parent" android:layout_height="15dp" android:text="@string/impact_label" />
+                <TextView android:id="@+id/impact" style="@style/Text.Metric.Strip" android:layout_width="match_parent" android:layout_height="20dp" android:text="–" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.1" android:layout_marginEnd="6dp" android:orientation="vertical">
+                <TextView style="@style/Text.Eyebrow.Strip" android:layout_width="match_parent" android:layout_height="15dp" android:text="@string/speed_label" />
+                <TextView android:id="@+id/speed" style="@style/Text.Metric.Strip" android:layout_width="match_parent" android:layout_height="20dp" android:text="–" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.3" android:layout_marginEnd="6dp" android:orientation="vertical">
+                <TextView style="@style/Text.Eyebrow.Strip" android:layout_width="match_parent" android:layout_height="15dp" android:text="@string/location_label" />
+                <TextView android:id="@+id/location" style="@style/Text.Metric.Strip" android:maxLines="2" android:autoSizeMaxTextSize="11sp" android:layout_width="match_parent" android:layout_height="32dp" android:text="–" />
+            </LinearLayout>
+        <Button android:id="@+id/record" style="@style/Button.Primary" android:layout_width="0dp" android:layout_weight="@dimen/record_weight" android:layout_height="44dp" android:paddingStart="6dp" android:paddingEnd="6dp" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="0.5sp" android:text="@string/record_start" />
+    </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_margin="24dp" android:orientation="vertical" android:padding="24dp" android:background="@drawable/surface_card" android:visibility="gone">
+        <TextView style="@style/Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/permission_title" />
+        <TextView style="@style/Text.Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="20dp" android:text="@string/permission_text" />
+        <Button android:id="@+id/permissionButton" style="@style/Button.Primary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/permission_button" />
+    </LinearLayout>
+</FrameLayout>

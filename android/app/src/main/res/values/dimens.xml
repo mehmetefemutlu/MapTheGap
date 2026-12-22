@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- sitede radius .5rem; md = x0.8, sm = x0.6 -->
+    <dimen name="radius_lg">8dp</dimen>
+    <dimen name="radius_md">6.4dp</dimen>
+    <dimen name="radius_sm">4.8dp</dimen>
+</resources>
