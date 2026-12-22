@@ -14,6 +14,7 @@ const level = s => s >= 88 ? ['İyi', C.good] : s >= 68 ? ['Orta', C.fair] : ['K
 let mode = 'foto', run = 0         // run: her yeni kaynakta artar; eski işin sonucu ekrana yazılmaz
 let engine = 'fusion'              // fusion: YOLO11m + çok görevli model, yolo: yalnız Model2_ExpC YOLO11m, sunucu: backend /predict
 let photo = null                   // ekrandaki fotoğrafın dosyası: motor değişince yeniden analiz edilir
+let turn = 0, redo = false         // turn: videoyu elle döndürme (derece, saat yönü; düğme 90° sola çevirir), görüntüsü yan yatık kaydedilmiş dosyalar için; redo: duraklatılmış kareyi yeniden analiz et
 let shown = null                   // {image, result}: ekrandaki kare ve sonucu
 let objectUrl = null, stream = null, reset = true, ticks = [], heat = []
 
@@ -155,6 +156,7 @@ function openVideo(url) {
   stop(); const id = run
   $('change').hidden = false; $('change').textContent = 'Başka video'; $('player').hidden = false; $('empty').hidden = true; note('Video açılıyor…')
   video.onerror = () => { if (id === run && video.hasAttribute('src')) { stop(); fail('Tarayıcı bu videoyu açamadı. MP4 (H.264) deneyebilirsin.') } }
+  turn = 0
   video.onloadeddata = () => { if (id !== run) return; note(); video.play().catch(() => {}); loop(id) }
   video.src = url
 }
@@ -177,14 +179,25 @@ async function openCamera(device) {
   }
 }
 
+const upright = document.createElement('canvas')
+/** Oynayan karenin dik hâli. Firefox'ta createImageBitmap(video) videonun döndürme etiketini uygulamıyor (dikey telefon
+ *  videosu modele yan yatık gidiyordu), drawImage uyguluyor. Elle döndürme (turn) de burada eklenir. */
+function uprightFrame() {
+  const w = video.videoWidth, h = video.videoHeight, a = mode === 'video' ? turn : 0, side = a % 180 !== 0
+  upright.width = side ? h : w; upright.height = side ? w : h
+  const c = upright.getContext('2d')
+  c.translate(upright.width / 2, upright.height / 2); c.rotate(a * Math.PI / 180); c.drawImage(video, -w / 2, -h / 2, w, h)
+  return createImageBitmap(upright)
+}
+
 /** Oynayan kaynaktan kare alır, sonucu o karenin üstüne çizer: kutular görüntünün gerisinde kalmaz. */
 async function loop(id) {
   let last = -1
   while (id === run) {
     const t = video.currentTime
-    if (video.readyState < 2 || video.seeking || (mode === 'video' && t === last)) { await new Promise(r => setTimeout(r, 15)); continue }
-    last = t
-    const image = await createImageBitmap(video) // ekranda tam çözünürlük; modele küçüğü gider (ağ girdisi 640x384)
+    if (video.readyState < 2 || video.seeking || (mode === 'video' && t === last && !redo)) { await new Promise(r => setTimeout(r, 15)); continue }
+    last = t; redo = false
+    const image = await uprightFrame() // ekranda tam çözünürlük; modele küçüğü gider (ağ girdisi 640x384)
     const k = Math.min(1, 800 / Math.max(image.width, image.height)), c = grab.getContext('2d')
     grab.width = Math.round(image.width * k); grab.height = Math.round(image.height * k)
     c.imageSmoothingQuality = 'high'; c.drawImage(image, 0, 0, grab.width, grab.height)
@@ -338,6 +351,8 @@ video.addEventListener('seeking', () => { reset = true; ticks = [] })
 video.addEventListener('pause', () => { ticks = [] })
 const toggle = () => video.paused ? video.play().catch(() => {}) : video.pause()
 $('play').onclick = toggle
+/** Döndürmeden önceki puanlar yan yatık görüntüden geldiği için şerit grafiği silinir. */
+$('turn').onclick = () => { turn = (turn + 270) % 360; reset = true; ticks = []; heat = []; drawHeat(); redo = true }
 $('seek').oninput = e => { if (video.duration) video.currentTime = e.target.value / 1000 * video.duration }
 
 // ---- Düğmeler ----
