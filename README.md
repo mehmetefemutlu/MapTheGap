@@ -50,6 +50,17 @@ Not built yet: uploading trips, the shared map database, segment-level condition
 | [`CS491/`](CS491/) | Course deliverables: reports, presentations, meeting minutes and logbooks |
 | [`licenses/`](licenses/) | License texts of third-party components |
 
+### Course documents
+
+| Documents | Location |
+| --- | --- |
+| Personal logbooks | [`CS491/project_logbooks/`](CS491/project_logbooks/) |
+| Presentations | [`CS491/presentations/`](CS491/presentations/) |
+| Reports | [`CS491/reports/`](CS491/reports/) |
+| Meeting minutes | [`CS491/meeting_minutes/`](CS491/meeting_minutes/) |
+
+They are also on the [documents page](https://mapthegap.vercel.app/documents) of the website, which has only the demo presentation from the presentations folder.
+
 ## Team
 
 **Bilkent University · Department of Computer Engineering**
