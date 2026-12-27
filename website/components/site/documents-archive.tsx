@@ -5,6 +5,8 @@ import { SectionHeading } from './section-heading'
 
 const meetingMinutes = projectDocuments.filter((document) => document.group === 'Meeting minutes')
 const projectMaterials = projectDocuments.filter((document) => document.group === 'Project documents')
+const presentations = projectDocuments.filter((document) => document.group === 'Presentations')
+const logbooks = projectDocuments.filter((document) => document.group === 'Logbooks')
 
 type ProjectDocument = (typeof projectDocuments)[number]
 
@@ -84,6 +86,36 @@ export function DocumentsArchive() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {projectMaterials.map((document, index) => (
+              <DocumentCard key={document.href} document={document} index={index} />
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="presentations-heading" className="flex flex-col gap-7">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{String(presentations.length).padStart(2, '0')} presentation</p>
+              <h2 id="presentations-heading" className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Presentations</h2>
+            </div>
+            <p className="max-w-sm text-sm text-muted-foreground">Slides used to present and demonstrate the project.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {presentations.map((document, index) => (
+              <DocumentCard key={document.href} document={document} index={index} />
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="logbooks-heading" className="flex flex-col gap-7">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{String(logbooks.length).padStart(2, '0')} logbooks</p>
+              <h2 id="logbooks-heading" className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">Personal logbooks</h2>
+            </div>
+            <p className="max-w-sm text-sm text-muted-foreground">One logbook per team member, written by that member during CS491.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {logbooks.map((document, index) => (
               <DocumentCard key={document.href} document={document} index={index} />
             ))}
           </div>
